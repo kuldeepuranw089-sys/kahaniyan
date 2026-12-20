@@ -703,7 +703,7 @@
 
   els.audio.addEventListener('loadedmetadata', function () {
     var d = els.audio.duration;
-    if (isFinite(d) && d > 0 && state.current) state.current.duration = Math.round(d);
+    if (isFinite(d) && d > 0 && state.current) state.current.duration = Math.floor(d);
     var saved = state.current ? getPos(state.current.id) : 0;
     if (saved > 3 && isFinite(d) && d > 0 && saved < d - 5) {
       els.audio.currentTime = saved;
