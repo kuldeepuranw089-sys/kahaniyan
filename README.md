@@ -129,3 +129,35 @@ python3 -m http.server 8000
 ```
 
 फिर `http://localhost:8000` खोलो।
+
+## Android APK banana (naya version)
+
+APK PWABuilder se banta hai. Sabse zaroori baat: **wahi signing key use karni hai jo pehli
+baar bani thi.** Nayi key se APK banaya to purana app uske upar install nahi hoga — logon
+ko pehle uninstall karna padega.
+
+1. [pwabuilder.com](https://www.pwabuilder.com) kholo.
+2. Site ka URL daalo: `https://kuldeepuranw089-sys.github.io/kahaniyan/`
+3. **Package For Stores → Google Play → All Settings** kholo.
+4. Signing key me **"Use mine"** chuno.
+5. `signing.keystore` file yahan se lo — private repo hai:
+   `github.com/kuldeepuranw089-sys/dark-tales-keys`
+6. Alias: `my-key-alias`
+7. Store password aur key password: usi private repo ki `signing-key-info.txt` file me
+   hain. Yahan public README me jaan-boojh kar nahi likhe. Wo file public repo me ya
+   kisi public jagah par kabhi mat daalna.
+8. Package ID: `io.github.kuldeepuranw089_sys.twa`
+9. **Download Package** dabao. Zip me naya `.apk` (phone me daalne ke liye) aur `.aab`
+   (Google Play ke liye) milega.
+
+Key ka SHA-256 fingerprint — `.well-known/assetlinks.json` me yahi hai:
+`FC:2A:DD:BE:67:03:0B:C7:DB:23:9E:2E:F1:3F:88:91:C8:33:3B:7F:99:B8:01:74:39:90:3D:67:21:E4:05:EC`
+
+Agar kabhi nayi key banani pade, to assetlinks.json me naya fingerprint daalna hoga,
+warna app browser bar ke saath khulega (full screen nahi).
+
+## Install karne ka tarika
+
+APK phone me kholo. Android "unknown app" ki warning dega — Settings me us app (Chrome ya
+Files) ke liye "Install unknown apps" allow karna padega. Play Store se nahi aaya, isliye
+auto-update nahi hoga; naya APK haath se daalna padega.
