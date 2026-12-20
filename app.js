@@ -191,10 +191,10 @@
       var man = res[0];
       state.loadFailed = !!man.failed;
       state.genres = man.genres.length ? man.genres : [
-        { id: 'crime', name: 'क्राइम' },
-        { id: 'thriller', name: 'थ्रिलर' },
-        { id: 'action', name: 'एक्शन' },
-        { id: 'horror', name: 'हॉरर' }
+        { id: 'crime', name: 'Crime' },
+        { id: 'thriller', name: 'Thriller' },
+        { id: 'action', name: 'Action' },
+        { id: 'horror', name: 'Horror' }
       ];
 
       var local = res[1].map(function (s) { return Object.assign({}, s, { local: true }); });
@@ -224,7 +224,7 @@
 
   function renderChips() {
     els.chips.innerHTML = '';
-    var all = el('button', 'chip', 'सभी');
+    var all = el('button', 'chip', 'All');
     all.type = 'button';
     all.setAttribute('aria-pressed', String(state.filter === 'all'));
     all.addEventListener('click', function () { setFilter('all'); });
@@ -350,9 +350,9 @@
     var meta = el('div', 'story-meta');
     meta.appendChild(el('span', null, story.duration ? fmtTime(story.duration) : '—'));
     meta.appendChild(el('span', 'meta-dot'));
-    meta.appendChild(el('span', null, genreName(story.genre) || 'कहानी'));
-    if (story.series) meta.appendChild(el('span', 'meta-tag', 'भाग ' + (story.part || 1)));
-    if (story.local) meta.appendChild(el('span', 'meta-tag', 'इस फ़ोन पर'));
+    meta.appendChild(el('span', null, genreName(story.genre) || 'Story'));
+    if (story.series) meta.appendChild(el('span', 'meta-tag', 'Part ' + (story.part || 1)));
+    if (story.local) meta.appendChild(el('span', 'meta-tag', 'On this phone'));
     body.appendChild(meta);
     card.appendChild(body);
 
@@ -399,7 +399,7 @@
     var info = el('div', 'series-info');
     info.appendChild(el('h2', 'series-name', unit.name));
     if (first.description) info.appendChild(el('p', 'series-desc', first.description));
-    info.appendChild(el('span', 'series-tag', unit.parts.length + ' भाग'));
+    info.appendChild(el('span', 'series-tag', unit.parts.length + (unit.parts.length === 1 ? ' part' : ' parts')));
     head.appendChild(info);
     card.appendChild(head);
 
@@ -409,13 +409,13 @@
       var row = el('button', 'part-row');
       row.type = 'button';
       row.setAttribute('aria-label', p.title + ' — चलाएँ');
-      row.appendChild(el('span', 'part-no', 'भाग ' + (p.part || 1)));
+      row.appendChild(el('span', 'part-no', 'Part ' + (p.part || 1)));
 
       var body = el('span', 'part-body');
       body.appendChild(el('span', 'part-title', p.description || p.title));
       var sub = fmtTime(p.duration || 0);
       var pos = getPos(p.id);
-      if (pos > 3 && p.duration) sub = fmtTime(pos) + ' सुना · ' + sub;
+      if (pos > 3 && p.duration) sub = fmtTime(pos) + ' heard · ' + sub;
       body.appendChild(el('span', 'part-sub', sub));
       row.appendChild(body);
       row.appendChild(el('span', 'part-dot', '▶'));
@@ -440,11 +440,11 @@
     var sec = el('section', 'section');
     var head = el('div', 'section-head');
     head.appendChild(el('h2', 'section-title', title));
-    head.appendChild(el('span', 'section-count', list.length ? list.length + ' कहानी' : ''));
+    head.appendChild(el('span', 'section-count', list.length ? list.length + (list.length === 1 ? ' story' : ' stories') : ''));
     sec.appendChild(head);
 
     if (!list.length) {
-      sec.appendChild(el('p', 'section-empty', emptyText || 'यहाँ अभी कुछ नहीं है।'));
+      sec.appendChild(el('p', 'section-empty', emptyText || 'Nothing here yet.'));
       return sec;
     }
 
@@ -479,11 +479,11 @@
 
     if (q) {
       if (!visible.length) {
-        els.sections.appendChild(sectionBlock('खोज', [], state.loadFailed
-          ? 'stories.json नहीं पढ़ा जा सका। ऐप को सर्वर से खोलें।'
-          : '"' + state.query + '" से कुछ नहीं मिला।'));
+        els.sections.appendChild(sectionBlock('Search', [], state.loadFailed
+          ? 'Could not load stories.json. Open the app from a server.'
+          : 'No results for "' + state.query + '".'));
       } else {
-        els.sections.appendChild(sectionBlock('खोज के नतीजे', visible));
+        els.sections.appendChild(sectionBlock('Results', visible));
       }
       els.listMsg.hidden = true;
       return;
@@ -493,8 +493,8 @@
       var one = visible.filter(function (s) { return s.genre === state.filter; });
       els.sections.appendChild(sectionBlock(
         genreName(state.filter), one,
-        state.loadFailed ? 'stories.json नहीं पढ़ा जा सका। ऐप को सर्वर से खोलें।'
-          : 'इस सेक्शन में अभी कोई कहानी नहीं है।'
+        state.loadFailed ? 'Could not load stories.json. Open the app from a server.'
+          : 'No stories in this section yet.'
       ));
       els.listMsg.hidden = true;
       return;
@@ -513,13 +513,13 @@
     });
     if (other.length) {
       any = true;
-      els.sections.appendChild(sectionBlock('अन्य', other));
+      els.sections.appendChild(sectionBlock('More', other));
     }
 
     if (!any) {
-      els.sections.appendChild(sectionBlock('कहानियाँ', [], state.loadFailed
-        ? 'stories.json नहीं पढ़ा जा सका। ऐप को सर्वर से खोलें — README.md में एक लाइन का तरीक़ा है।'
-        : 'अभी कोई कहानी नहीं है। ऊपर ＋ दबाकर अपनी पहली कहानी जोड़ें।'));
+      els.sections.appendChild(sectionBlock('Stories', [], state.loadFailed
+        ? 'Could not load stories.json. Open the app from a server — see README.md for the one-line fix.'
+        : 'No stories yet. Tap ＋ to add your first one.'));
     }
     els.listMsg.hidden = true;
   }
@@ -546,7 +546,7 @@
 
   function setPlayIcon(playing) {
     els.playIcon.textContent = playing ? '❚❚' : '▶';
-    els.playBtn.setAttribute('aria-label', playing ? 'रोकें' : 'चलाएँ');
+    els.playBtn.setAttribute('aria-label', playing ? 'Pause' : 'Play');
     els.playBtn.classList.toggle('is-paused', playing);
   }
 
@@ -586,7 +586,7 @@
     }
 
     if (story.series) {
-      els.pSeries.textContent = story.series + ' · भाग ' + (story.part || 1);
+      els.pSeries.textContent = story.series + ' · Part ' + (story.part || 1);
       els.pSeries.hidden = false;
     } else {
       els.pSeries.hidden = true;
@@ -687,8 +687,8 @@
     try {
       navigator.mediaSession.metadata = new window.MediaMetadata({
         title: story.title,
-        artist: 'कुलदीप उरांव',
-        album: story.series || 'हिंदी ऑडियो कहानियाँ'
+        artist: 'Kuldeep Uranw',
+        album: story.series || 'Dark Tales'
       });
       navigator.mediaSession.setActionHandler('seekbackward', function () { skip(-15); });
       navigator.mediaSession.setActionHandler('seekforward', function () { skip(15); });
@@ -707,7 +707,7 @@
     var saved = state.current ? getPos(state.current.id) : 0;
     if (saved > 3 && isFinite(d) && d > 0 && saved < d - 5) {
       els.audio.currentTime = saved;
-      setStatus('जहाँ छोड़ा था वहीं से — ' + fmtTime(saved));
+      setStatus('Continuing from ' + fmtTime(saved));
     }
     paintProgress(els.audio.currentTime, d);
   });
@@ -736,20 +736,20 @@
       openPlayer(next, true);
       return;
     }
-    setStatus('कहानी पूरी हुई।');
+    setStatus('Story finished.');
     render();
   });
 
   els.audio.addEventListener('error', function () {
     setPlayIcon(false);
     var f = state.current ? (state.current.audio || '') : '';
-    setStatus('ऑडियो नहीं चल पाया। जाँचें कि फ़ाइल ' + f + ' मौजूद है।', true);
+    setStatus('Audio could not play. Check that ' + f + ' exists.', true);
   });
 
   els.playBtn.addEventListener('click', function () {
     if (els.audio.paused) {
       var p = els.audio.play();
-      if (p && p.catch) p.catch(function () { setStatus('ऑडियो शुरू नहीं हो पाया।', true); });
+      if (p && p.catch) p.catch(function () { setStatus('Audio could not start.', true); });
     } else {
       els.audio.pause();
     }
@@ -817,7 +817,7 @@
       els.fileName.textContent = f.name + ' · ' + (f.size / 1048576).toFixed(1) + ' MB';
       els.filePick.classList.add('has-file');
     } else {
-      els.fileName.textContent = 'ऑडियो चुनें (mp3)';
+      els.fileName.textContent = 'Choose audio (mp3)';
       els.filePick.classList.remove('has-file');
     }
   });
@@ -852,11 +852,11 @@
     var file = state.pendingFile;
 
     els.formMsg.classList.remove('ok');
-    if (!title) { els.formMsg.textContent = 'शीर्षक ज़रूरी है।'; return; }
-    if (!file) { els.formMsg.textContent = 'ऑडियो फ़ाइल चुनें।'; return; }
+    if (!title) { els.formMsg.textContent = 'Title is required.'; return; }
+    if (!file) { els.formMsg.textContent = 'Choose an audio file.'; return; }
 
     els.saveBtn.disabled = true;
-    els.formMsg.textContent = 'सेव हो रहा है…';
+    els.formMsg.textContent = 'Saving…';
 
     var id = 'local-' + Date.now();
     var fname = 'story-' + Date.now() + '.mp3';
@@ -870,14 +870,14 @@
         audio: 'audio/' + fname,
         genre: genre,
         part: part,
-        cover: { from: '#5d0a11', to: '#070405', label: series ? 'भाग ' + part : 'नया' },
+        cover: { from: '#5d0a11', to: '#070405', label: series ? 'Part ' + part : 'New' },
         added: new Date().toISOString().slice(0, 10),
         blob: file
       };
       if (series) rec.series = series;
       return idbPut(rec).then(function () { return rec; });
     }).then(function (rec) {
-      els.formMsg.textContent = 'सेव हो गई — सूची में देखें।';
+      els.formMsg.textContent = 'Saved — it is at the top of the list.';
       els.formMsg.classList.add('ok');
       els.fTitle.value = '';
       els.fDesc.value = '';
@@ -885,14 +885,14 @@
       els.fPart.value = '1';
       els.fAudio.value = '';
       state.pendingFile = null;
-      els.fileName.textContent = 'ऑडियो चुनें (mp3)';
+      els.fileName.textContent = 'Choose audio (mp3)';
       els.filePick.classList.remove('has-file');
       els.saveBtn.disabled = false;
       showPublish(rec);
       return loadStories();
     }).catch(function () {
       els.saveBtn.disabled = false;
-      els.formMsg.textContent = 'सेव नहीं हो पाया। ब्राउज़र की स्टोरेज जगह देखें।';
+      els.formMsg.textContent = 'Could not save. Check the browser storage space.';
       els.formMsg.classList.remove('ok');
     });
   });
@@ -918,8 +918,8 @@
   els.copyJson.addEventListener('click', function () {
     var text = els.pubJson.textContent;
     var done = function () {
-      els.copyJson.textContent = 'कॉपी हो गया';
-      setTimeout(function () { els.copyJson.textContent = 'JSON कॉपी करें'; }, 1800);
+      els.copyJson.textContent = 'Copied';
+      setTimeout(function () { els.copyJson.textContent = 'Copy JSON'; }, 1800);
     };
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).then(done).catch(function () { fallbackCopy(text, done); });

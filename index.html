@@ -4,8 +4,8 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="theme-color" content="#0a0708" />
-<meta name="description" content="Dark Tales — हिंदी क्राइम, थ्रिलर, एक्शन और हॉरर ऑडियो कहानियाँ, जहाँ छोड़ा था वहीं से।" />
-<title>Dark Tales — हिंदी ऑडियो स्टोरीज़</title>
+<meta name="description" content="Dark Tales — Hindi crime, thriller, action and horror audio stories. Pick up where you left off." />
+<title>Dark Tales — Hindi audio stories</title>
 <link rel="manifest" href="manifest.json" />
 <link rel="apple-touch-icon" href="icons/icon-192.png" />
 <link rel="stylesheet" href="app.css" />
@@ -19,10 +19,10 @@
     <span class="brand-mark" aria-hidden="true">DT</span>
     <div class="brand-text">
       <h1 class="brand-title">Dark Tales</h1>
-      <p class="brand-sub">हिंदी ऑडियो स्टोरीज़</p>
+      <p class="brand-sub">Hindi audio stories</p>
     </div>
   </div>
-  <button class="icon-btn" id="addBtn" type="button" aria-label="नई कहानी जोड़ें">
+  <button class="icon-btn" id="addBtn" type="button" aria-label="Add a story">
     <span aria-hidden="true">＋</span>
   </button>
 </header>
@@ -30,10 +30,10 @@
 <div class="filters" id="filters">
   <div class="search-wrap">
     <span class="search-icon" aria-hidden="true">⌕</span>
-    <input id="search" type="search" placeholder="कहानी का नाम खोजें" aria-label="कहानी का नाम खोजें" autocomplete="off" />
-    <button class="search-clear" id="clearSearch" type="button" aria-label="खोज मिटाएँ" hidden>×</button>
+    <input id="search" type="search" placeholder="Search stories" aria-label="Search stories" autocomplete="off" />
+    <button class="search-clear" id="clearSearch" type="button" aria-label="Clear search" hidden>×</button>
   </div>
-  <nav class="chips" id="genreChips" aria-label="सेवन चुनें"></nav>
+  <nav class="chips" id="genreChips" aria-label="Choose a genre"></nav>
 </div>
 
 <main id="homeView" class="view">
@@ -43,7 +43,7 @@
       <span class="cover-label" id="cCoverLabel"></span>
     </div>
     <div class="continue-body">
-      <span class="continue-label">जहाँ छोड़ा था वहीं से</span>
+      <span class="continue-label">Continue where you left off</span>
       <span class="continue-title" id="cTitle"></span>
       <span class="continue-meta" id="cMeta"></span>
       <span class="continue-bar"><span id="cFill"></span></span>
@@ -56,67 +56,67 @@
 </main>
 
 <main id="addView" class="view" hidden>
-  <button class="back-btn" id="backBtn" type="button">← वापस</button>
-  <h2 class="view-title">नई कहानी</h2>
-  <p class="view-sub">शीर्षक, विवरण और ऑडियो भरें। यह इसी फ़ोन में सेव होगी और तुरंत चलेगी।</p>
+  <button class="back-btn" id="backBtn" type="button">← Back</button>
+  <h2 class="view-title">New story</h2>
+  <p class="view-sub">Add a title, a description and the audio. It saves on this phone and plays right away.</p>
 
   <form id="addForm" class="form" novalidate>
     <label class="field">
-      <span class="field-label">शीर्षक</span>
-      <input id="fTitle" type="text" autocomplete="off" placeholder="जैसे: खून का हिसाब — भाग 2" />
+      <span class="field-label">Title</span>
+      <input id="fTitle" type="text" autocomplete="off" placeholder="e.g. Khoon Ka Hisab — Part 2" />
     </label>
 
     <label class="field">
-      <span class="field-label">छोटा विवरण</span>
-      <textarea id="fDesc" rows="3" placeholder="दो लाइन में कहानी का हुक"></textarea>
+      <span class="field-label">Short description</span>
+      <textarea id="fDesc" rows="3" placeholder="Two lines that hook the listener"></textarea>
     </label>
 
     <div class="field-row">
       <label class="field">
-        <span class="field-label">सेवन</span>
+        <span class="field-label">Genre</span>
         <select id="fGenre"></select>
       </label>
       <label class="field field-num">
-        <span class="field-label">भाग</span>
+        <span class="field-label">Part</span>
         <input id="fPart" type="number" min="1" step="1" value="1" inputmode="numeric" />
       </label>
     </div>
 
     <label class="field">
-      <span class="field-label">सीरीज़ का नाम <span class="field-hint">(खाली छोड़ें अगर अलग कहानी है)</span></span>
-      <input id="fSeries" type="text" autocomplete="off" placeholder="जैसे: खून का हिसाब" />
+      <span class="field-label">Series name <span class="field-hint">(leave empty for a one-off story)</span></span>
+      <input id="fSeries" type="text" autocomplete="off" placeholder="e.g. Khoon Ka Hisab" />
     </label>
 
     <div class="field">
-      <span class="field-label">ऑडियो फ़ाइल</span>
+      <span class="field-label">Audio file</span>
       <label class="file-pick" for="fAudio" id="filePick">
         <span class="file-pick-icon" aria-hidden="true">♪</span>
-        <span id="fileName">ऑडियो चुनें (mp3)</span>
+        <span id="fileName">Choose audio (mp3)</span>
       </label>
       <input id="fAudio" type="file" accept="audio/*" class="sr-only" />
     </div>
 
-    <button id="saveBtn" class="btn-primary" type="submit">फ़ोन पर सेव करें</button>
+    <button id="saveBtn" class="btn-primary" type="submit">Save on this phone</button>
     <p id="formMsg" class="form-msg" role="status" aria-live="polite"></p>
   </form>
 
   <section id="publishBox" class="publish" hidden>
-    <h3 class="publish-title">सबको सुनाने के लिए</h3>
+    <h3 class="publish-title">To publish it for everyone</h3>
     <ol class="publish-steps">
-      <li>अपनी mp3 का नाम बदलकर <code id="pubFile">story.mp3</code> रखें।</li>
-      <li>उसे <code>audio/</code> फ़ोल्डर में डालें।</li>
-      <li><code>stories.json</code> में नीचे वाला हिस्सा जोड़ दें — बस, कुछ और नहीं बदलना।</li>
+      <li>Rename your mp3 to <code id="pubFile">story.mp3</code>.</li>
+      <li>Put it in the <code>audio/</code> folder.</li>
+      <li>Add the block below to <code>stories.json</code>. Nothing else to change.</li>
     </ol>
     <pre class="publish-code" id="pubJson"></pre>
-    <button class="btn-ghost" id="copyJson" type="button">JSON कॉपी करें</button>
+    <button class="btn-ghost" id="copyJson" type="button">Copy JSON</button>
   </section>
 </main>
 
 <div id="scrim" class="scrim" hidden></div>
 
-<section id="player" class="player" role="dialog" aria-modal="true" aria-label="प्लेयर" tabindex="-1" hidden>
+<section id="player" class="player" role="dialog" aria-modal="true" aria-label="Player" tabindex="-1" hidden>
   <div class="player-inner">
-    <button class="player-grab" id="closePlayer" type="button" aria-label="प्लेयर बंद करें"></button>
+    <button class="player-grab" id="closePlayer" type="button" aria-label="Close player"></button>
 
     <div class="cover player-cover" id="pCover" aria-hidden="true">
       <span class="cover-ring"></span>
@@ -128,7 +128,7 @@
     <p class="p-desc" id="pDesc"></p>
 
     <div class="seek-wrap">
-      <input id="seek" class="seek" type="range" min="0" max="1000" step="1" value="0" aria-label="कहानी में आगे-पीछे" />
+      <input id="seek" class="seek" type="range" min="0" max="1000" step="1" value="0" aria-label="Seek through the story" />
       <div class="times">
         <span id="tCur">0:00</span>
         <span id="tDur">0:00</span>
@@ -136,20 +136,20 @@
     </div>
 
     <div class="controls">
-      <button class="ctl" id="back15" type="button" aria-label="15 सेकंड पीछे">
+      <button class="ctl" id="back15" type="button" aria-label="Back 15 seconds">
         <span class="ctl-num" aria-hidden="true">15</span>
-        <span class="ctl-cap" aria-hidden="true">पीछे</span>
+        <span class="ctl-cap" aria-hidden="true">back</span>
       </button>
-      <button class="ctl-main" id="playBtn" type="button" aria-label="चलाएँ">
+      <button class="ctl-main" id="playBtn" type="button" aria-label="Play">
         <span id="playIcon" aria-hidden="true">▶</span>
       </button>
-      <button class="ctl" id="fwd15" type="button" aria-label="15 सेकंड आगे">
+      <button class="ctl" id="fwd15" type="button" aria-label="Forward 15 seconds">
         <span class="ctl-num" aria-hidden="true">15</span>
-        <span class="ctl-cap" aria-hidden="true">आगे</span>
+        <span class="ctl-cap" aria-hidden="true">forward</span>
       </button>
     </div>
 
-    <button class="next-part" id="nextPart" type="button" hidden>अगला भाग सुनें ▸</button>
+    <button class="next-part" id="nextPart" type="button" hidden>Play next part ▸</button>
     <p class="p-status" id="pStatus" role="status" aria-live="polite"></p>
   </div>
 </section>
@@ -157,7 +157,7 @@
 <audio id="audio" preload="metadata"></audio>
 
 <noscript>
-  <p class="noscript">इस ऐप को चलाने के लिए ब्राउज़र में JavaScript चालू करें।</p>
+  <p class="noscript">Turn on JavaScript in your browser to use this app.</p>
 </noscript>
 
 <script src="app.js"></script>

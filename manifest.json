@@ -1,7 +1,7 @@
 {
-  "name": "Dark Tales — हिंदी ऑडियो स्टोरीज़",
+  "name": "Dark Tales",
   "short_name": "Dark Tales",
-  "description": "हिंदी क्राइम, थ्रिलर, एक्शन और हॉरर ऑडियो कहानियाँ — जहाँ छोड़ा था वहीं से।",
+  "description": "Hindi crime, thriller, action and horror audio stories. Pick up where you left off.",
   "lang": "hi",
   "dir": "ltr",
   "start_url": "./",
