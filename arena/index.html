@@ -1,0 +1,2548 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="description" content="A survival game you play entirely by ear. Stereo sound, no graphics, headphones on.">
+<title>जंगल का मैदान · Night Arena</title>
+<style>
+/* Night Arena - the screen is almost nothing on purpose.
+   Everything you need is in the sound. What is here exists for the fingers:
+   big, labelled targets, and a dim readout for anyone who can see. */
+
+:root {
+  --ink: #e8e4dc;
+  --dim: #8a857c;
+  --dimmer: #4a4741;
+  --bg: #050505;
+  --panel: #101010;
+  --line: #232323;
+  --blood: #7d1f1f;
+  --steel: #3b4a5a;
+  --focus: #ffcf5c;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  -webkit-text-size-adjust: 100%;
+  overscroll-behavior: none;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  touch-action: manipulation;
+}
+
+.stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 45vh;
+  touch-action: none;
+  background: radial-gradient(ellipse at 50% 45%, #0b0b0b 0%, #040404 70%, #000 100%);
+  overflow: hidden;
+}
+
+/* ---- hud ---------------------------------------------------------------- */
+#hud {
+  position: absolute;
+  inset: 0;
+  padding: 14px 16px;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.hud-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 13px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--dim);
+  min-height: 18px;
+}
+
+.bars {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: 320px;
+}
+
+.bar {
+  height: 4px;
+  background: #141414;
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.bar > i {
+  display: block;
+  height: 100%;
+  width: 100%;
+  background: var(--blood);
+  transition: width 0.18s linear;
+}
+
+.bar.st { height: 3px; }
+.bar.st > i { background: var(--steel); }
+
+/* ---- overlay ------------------------------------------------------------ */
+#overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: 24px;
+  text-align: center;
+  background: rgba(0, 0, 0, 0.82);
+  backdrop-filter: blur(2px);
+}
+
+#overlay[hidden] { display: none; }
+
+#overlay-title {
+  font-size: clamp(20px, 5vw, 30px);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  margin: 0;
+}
+
+#overlay-body {
+  color: var(--dim);
+  font-size: 15px;
+  line-height: 1.55;
+  margin: 0;
+}
+
+.dim { color: var(--dimmer); }
+
+/* ---- buttons ------------------------------------------------------------ */
+button {
+  font: inherit;
+  color: var(--ink);
+  background: #151515;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 14px 18px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:hover { background: #1c1c1c; }
+button:active, button.is-down { background: #2a2a2a; }
+
+button:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+#overlay-btn {
+  font-size: 17px;
+  padding: 16px 30px;
+  border-color: #3a3a3a;
+  min-width: 220px;
+}
+
+/* ---- control pad -------------------------------------------------------- */
+#pad {
+  flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  padding: 10px 10px calc(10px + env(safe-area-inset-bottom, 0px));
+  background: #070707;
+  border-top: 1px solid #141414;
+}
+
+#pad button {
+  min-height: 62px;
+  padding: 8px 4px;
+  font-size: 13px;
+  line-height: 1.2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  user-select: none;
+  touch-action: none;
+}
+
+#pad button .glyph { font-size: 20px; line-height: 1; }
+#pad button .lbl { color: var(--dim); font-size: 11px; letter-spacing: 0.04em; }
+
+#pad .wide { grid-column: span 2; }
+
+/* ---- settings ----------------------------------------------------------- */
+#settings {
+  position: absolute;
+  inset: 0;
+  background: #030303;
+  padding: 22px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  z-index: 5;
+}
+
+#settings[hidden] { display: none; }
+
+#settings h2 {
+  margin: 0 0 4px;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.set-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid #171717;
+}
+
+.set-row .label { font-size: 15px; }
+.set-row .label small { display: block; color: var(--dimmer); font-size: 12px; margin-top: 2px; }
+.set-row .value { color: var(--dim); font-size: 13px; min-width: 84px; text-align: right; }
+
+.set-controls { display: flex; gap: 8px; }
+.set-controls button { min-width: 52px; min-height: 46px; padding: 8px 12px; }
+
+#settings .close { margin-top: auto; min-height: 52px; }
+
+/* ---- screen reader text ------------------------------------------------- */
+.sr-only {
+  position: absolute;
+  width: 1px; height: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (min-width: 900px) {
+  #pad { grid-template-columns: repeat(8, 1fr); }
+  #pad .wide { grid-column: span 2; }
+  #pad button { min-height: 56px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar > i { transition: none; }
+}
+
+</style>
+</head>
+<body>
+
+<main id="stage" class="stage" aria-label="Game area. Swipe left or right to turn, swipe up to step forward, tap to attack, swipe down to dodge, two fingers to block, long press to ask where you are.">
+
+  <div id="hud" aria-hidden="true">
+    <div class="hud-top">
+      <span id="hud-round"></span>
+      <span id="hud-score"></span>
+    </div>
+    <div class="bars">
+      <div class="bar"><i id="hp-fill"></i></div>
+      <div class="bar st"><i id="st-fill"></i></div>
+    </div>
+  </div>
+
+  <div id="overlay">
+    <h1 id="overlay-title">जंगल का मैदान · Night Arena</h1>
+    <p id="overlay-body">सुनकर खेलो. हेडफ़ोन लगाओ.</p>
+    <button id="overlay-btn" type="button">शुरू करो / Start</button>
+  </div>
+
+  <section id="settings" hidden aria-label="Settings">
+    <h2>सेटिंग्स · Settings</h2>
+
+    <div class="set-row">
+      <span class="label">आवाज़ · Game voice<small>Round, danger, death, score</small></span>
+      <div class="set-controls">
+        <button type="button" data-set="speech" aria-label="Turn the game voice on or off">Toggle</button>
+      </div>
+      <span class="value" data-out="speech">चालू / on</span>
+    </div>
+
+    <div class="set-row">
+      <span class="label">गति · Speech speed<small>How fast the voice speaks</small></span>
+      <div class="set-controls">
+        <button type="button" data-set="rate-down" aria-label="Slower speech">−</button>
+        <button type="button" data-set="rate-up" aria-label="Faster speech">+</button>
+      </div>
+      <span class="value" data-out="rate">1.0×</span>
+    </div>
+
+    <div class="set-row">
+      <span class="label">भाषा · Language<small>Voice and announcements</small></span>
+      <div class="set-controls">
+        <button type="button" data-set="lang" aria-label="Switch language between Hindi and English">Switch</button>
+      </div>
+      <span class="value" data-out="lang">हिंदी</span>
+    </div>
+
+    <div class="set-row">
+      <span class="label">सुनना · Listening<small>Headphones recommended. Sound is the whole game.</small></span>
+      <span class="value">—</span>
+    </div>
+
+    <button type="button" class="close" data-set="close" aria-label="Close settings and go back to the game">बंद करो · Close</button>
+  </section>
+</main>
+
+<nav id="pad" aria-label="Game controls">
+  <button type="button" data-act="turn-left" aria-label="Turn left 45 degrees"><span class="glyph">↺</span><span class="lbl">बाएँ</span></button>
+  <button type="button" data-act="turn-right" aria-label="Turn right 45 degrees"><span class="glyph">↻</span><span class="lbl">दाएँ</span></button>
+  <button type="button" data-act="forward" data-hold="true" aria-label="Walk forward, hold to keep walking"><span class="glyph">↑</span><span class="lbl">आगे</span></button>
+  <button type="button" data-act="back" data-hold="true" aria-label="Step back, hold to keep walking back"><span class="glyph">↓</span><span class="lbl">पीछे</span></button>
+  <button type="button" data-act="attack" aria-label="Attack"><span class="glyph">⚔</span><span class="lbl">वार</span></button>
+  <button type="button" data-act="block" data-hold="true" aria-label="Block, hold while the enemy strikes"><span class="glyph">⛨</span><span class="lbl">रोको</span></button>
+  <button type="button" data-act="dodge" aria-label="Dodge, jump back out of reach"><span class="glyph">⇱</span><span class="lbl">बचो</span></button>
+  <button type="button" data-act="where" aria-label="Where am I: hear your position, the landmarks and the nearest threat"><span class="glyph">◎</span><span class="lbl">कहाँ हूँ</span></button>
+</nav>
+
+<div id="live" class="sr-only" aria-live="assertive" aria-atomic="true"></div>
+<div id="help" class="sr-only">
+  Keyboard: A and D or left and right arrows turn 45 degrees. W and S or up and down arrows walk.
+  Space or J attacks. K or Shift blocks while held. L dodges. H says where you are. R repeats the last announcement.
+  Escape opens settings. Enter starts or restarts. Touch: swipe left or right to turn, swipe up to step forward,
+  swipe down to dodge back, tap to attack, two fingers to block, long press to ask where you are.
+</div>
+
+<script>
+/* ==== js/sim.js ==== */
+/* =============================================================================
+   Night Arena - simulation core
+   -----------------------------------------------------------------------------
+   Pure, deterministic, dependency-free game logic. No DOM, no audio, no clocks,
+   no Math.random. It is driven only by step(dt, inputs) and it emits a queue of
+   events that a shell (audio + speech + pixels) drains and presents.
+
+   inputs is a MAP keyed by player id:
+       { p1: {turn, move, strafe, attack, block, dodge, dodgeDir}, p2: {...} }
+   Every player in state.players is advanced by the same code path, so the same
+   module runs one local player today and two players over a network link later.
+
+   Runs in the browser (window.NightSim) and in node (module.exports) so the
+   simulation can be unit-tested and headlessly driven without any rendering.
+   ========================================================================== */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) { module.exports = factory(); }
+  else { root.NightSim = factory(); }
+}(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  var TAU = Math.PI * 2;
+
+  var CFG = {
+    arenaRadius: 16,
+    edgeMargin: 0.6,
+    playerRadius: 0.45,
+    moveSpeed: 2.7,
+    turnStep: Math.PI / 4,
+    hpMax: 100,
+    staminaMax: 100,
+    staminaRegen: 17,
+    blockDrain: 4,
+    attack: { windup: 0.13, active: 0.15, recover: 0.22, reach: 2.1, arc: Math.PI / 3, damage: 34, cost: 14, moveFactor: 0.25 },
+    dodge: { duration: 0.34, speed: 6.4, cost: 26, cooldown: 0.55, iframeStart: 0.02, iframeEnd: 0.26 },
+    block: { moveFactor: 0.45, staminaPerHit: 18, perfectWindow: 0.30, guardBreakFactor: 0.5 },
+    enemy: {
+      hp: 100, radius: 0.5, speed: 2.05, attackRange: 1.9, strikeRange: 2.35,
+      telegraphMin: 0.58, telegraphMax: 0.86, strikeHitAt: 0.05, strikeDur: 0.22,
+      recover: 0.55, stagger: 0.95, stepInterval: 0.44, damage: 13,
+      spawnTime: 0.85, separation: 1.15, spawnMin: 9, spawnMax: 13.5, spawnMinFromPlayer: 6
+    },
+    roundClearDelay: 3.2,
+    roundHeal: 18,
+    maxEnemiesPerRound: 5,
+    scoreKill: 120,
+    scoreRound: 300,
+    scorePerfectBlock: 25,
+    scorePerSecond: 2
+  };
+
+  var LANDMARKS = [
+    { id: 'stream', x: 0, y: 13.2, kind: 'stream' },
+    { id: 'fire', x: 13.2, y: 0, kind: 'fire' },
+    { id: 'tree', x: 0, y: -13.2, kind: 'tree' },
+    { id: 'rock', x: -13.2, y: 0, kind: 'rock' },
+    { id: 'totem', x: 0, y: 0, kind: 'totem' }
+  ];
+
+  /* ---- small helpers ---------------------------------------------------- */
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      var t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function normAngle(a) {
+    a = a % TAU;
+    if (a > Math.PI) { a -= TAU; }
+    if (a < -Math.PI) { a += TAU; }
+    return a;
+  }
+  function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
+  function dist(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
+  function bearingTo(from, to) { return Math.atan2(to.x - from.x, to.y - from.y); }
+
+  /* ---- factory ---------------------------------------------------------- */
+  function createSim(opts) {
+    opts = opts || {};
+    var rng = mulberry32((opts.seed == null ? 20261220 : opts.seed) >>> 0);
+    var nextId = 1;
+
+    var state = {
+      t: 0,
+      tick: 0,
+      phase: 'ready',          // ready | playing | round_clear | over
+      round: 0,
+      score: 0,
+      kills: 0,
+      perfectBlocks: 0,
+      phaseTimer: 0,
+      players: [],
+      enemies: [],
+      landmarks: LANDMARKS.map(function (l) { return { id: l.id, x: l.x, y: l.y, kind: l.kind }; }),
+      events: [],
+      cfg: CFG,
+      arenaRadius: CFG.arenaRadius
+    };
+
+    function emit(type, data) {
+      var e = { type: type, t: state.t };
+      if (data) { for (var k in data) { if (Object.prototype.hasOwnProperty.call(data, k)) { e[k] = data[k]; } } }
+      state.events.push(e);
+    }
+
+    function makePlayer(id) {
+      return {
+        id: id,
+        x: 0, y: 0,
+        heading: 0,                 // 0 = north (+y), clockwise positive
+        hp: CFG.hpMax,
+        stamina: CFG.staminaMax,
+        alive: true,
+        act: { type: 'idle', t: 0, dir: 0 },
+        blockHeld: false,
+        blockSince: -99,
+        cooldown: { attack: 0, dodge: 0 },
+        hurtFlash: 0,
+        lastHitAt: -99,
+        kills: 0
+      };
+    }
+
+    function addPlayer(id) {
+      var p = makePlayer(id);
+      state.players.push(p);
+      return p;
+    }
+
+    function makeEnemy(round) {
+      var p = state.players[0];
+      var angle, r, tries = 0, x, y, ok;
+      do {
+        angle = rng() * TAU;
+        r = CFG.enemy.spawnMin + rng() * (CFG.enemy.spawnMax - CFG.enemy.spawnMin);
+        x = p.x + Math.sin(angle) * r;
+        y = p.y + Math.cos(angle) * r;
+        var rr = Math.hypot(x, y);
+        if (rr > CFG.arenaRadius - 1.2) {
+          x = x * (CFG.arenaRadius - 1.2) / rr;
+          y = y * (CFG.arenaRadius - 1.2) / rr;
+        }
+        ok = true;
+        for (var i = 0; i < state.enemies.length; i++) {
+          if (dist({ x: x, y: y }, state.enemies[i]) < 3) { ok = false; }
+        }
+        tries++;
+      } while (!ok && tries < 24);
+
+      return {
+        id: 'e' + (nextId++),
+        x: x, y: y,
+        heading: angle + Math.PI,
+        hp: CFG.enemy.hp,
+        alive: true,
+        state: 'spawn',
+        t: 0,
+        stepTimer: rng() * CFG.enemy.stepInterval,
+        telegraph: CFG.enemy.telegraphMin + rng() * (CFG.enemy.telegraphMax - CFG.enemy.telegraphMin),
+        strikeDone: false,
+        targetId: state.players[0] ? state.players[0].id : null,
+        round: round
+      };
+    }
+
+    function startRound(n) {
+      state.round = n;
+      state.phase = 'playing';
+      state.phaseTimer = 0;
+      var count = Math.min(CFG.maxEnemiesPerRound, n);
+      state.enemies = [];
+      for (var i = 0; i < count; i++) { state.enemies.push(makeEnemy(n)); }
+      state.players.forEach(function (p) {
+        if (p.alive) { p.hp = Math.min(CFG.hpMax, p.hp + CFG.roundHeal); }
+      });
+      emit('round_start', { round: n, count: count });
+      state.enemies.forEach(function (e) {
+        emit('enemy_spawn', { id: e.id, x: e.x, y: e.y });
+      });
+    }
+
+    function reset(seed) {
+      if (seed != null) { rng = mulberry32(seed >>> 0); }
+      state.t = 0; state.tick = 0; state.phase = 'ready';
+      state.round = 0; state.score = 0; state.kills = 0; state.perfectBlocks = 0;
+      state.phaseTimer = 0; state.enemies = []; state.events = [];
+      state.players.forEach(function (p, i) {
+        var fresh = makePlayer(p.id);
+        for (var k in fresh) { if (Object.prototype.hasOwnProperty.call(fresh, k)) { p[k] = fresh[k]; } }
+      });
+    }
+
+    function begin() {
+      if (state.phase === 'ready') { startRound(1); }
+    }
+
+    /* ---- per-player update --------------------------------------------- */
+    function updatePlayer(p, inp, dt) {
+      if (!p.alive) { return; }
+      inp = inp || {};
+
+      // turning: edge-driven, one 45 degree step per request
+      var steps = inp.turn | 0;
+      if (steps !== 0) {
+        p.heading = normAngle(p.heading + steps * CFG.turnStep);
+        emit('turn', { id: p.id, heading: p.heading, steps: steps });
+      }
+
+      p.cooldown.attack = Math.max(0, p.cooldown.attack - dt);
+      p.cooldown.dodge = Math.max(0, p.cooldown.dodge - dt);
+      p.hurtFlash = Math.max(0, p.hurtFlash - dt);
+
+      // block is held, not tapped
+      if (inp.block && !p.blockHeld) {
+        p.blockHeld = true;
+        p.blockSince = state.t;
+        emit('block_up', { id: p.id });
+      } else if (!inp.block && p.blockHeld) {
+        p.blockHeld = false;
+        emit('block_down', { id: p.id });
+      }
+
+      // start a new action if idle
+      if (p.act.type === 'idle') {
+        if (inp.dodge) {
+          if (p.stamina >= CFG.dodge.cost && p.cooldown.dodge <= 0) {
+            var mv = inp.move || 0, st = inp.strafe || 0;
+            var ddir;
+            if (inp.dodgeDir != null) { ddir = inp.dodgeDir; }
+            else if (mv || st) { ddir = Math.atan2(st, mv); }
+            else { ddir = Math.PI; } // back-hop when no direction held
+            p.act = { type: 'dodge', t: 0, dir: p.heading + ddir };
+            p.stamina -= CFG.dodge.cost;
+            p.cooldown.dodge = CFG.dodge.cooldown;
+            emit('dodge', { id: p.id, x: p.x, y: p.y, dir: p.act.dir });
+          } else {
+            emit('no_stamina', { id: p.id, what: 'dodge' });
+          }
+        } else if (inp.attack) {
+          if (p.stamina >= CFG.attack.cost && p.cooldown.attack <= 0) {
+            p.act = { type: 'attack', t: 0, dir: p.heading, hitDone: false };
+            p.stamina -= CFG.attack.cost;
+            p.cooldown.attack = CFG.attack.windup + CFG.attack.active + CFG.attack.recover;
+            emit('swing', { id: p.id, x: p.x, y: p.y, heading: p.heading });
+          } else {
+            emit('no_stamina', { id: p.id, what: 'attack' });
+          }
+        }
+      }
+
+      // action timeline
+      if (p.act.type !== 'idle') {
+        p.act.t += dt;
+        if (p.act.type === 'attack') {
+          if (!p.act.hitDone && p.act.t >= CFG.attack.windup) {
+            p.act.hitDone = true;
+            resolvePlayerStrike(p);
+          }
+          if (p.act.t >= CFG.attack.windup + CFG.attack.active + CFG.attack.recover) {
+            p.act = { type: 'idle', t: 0, dir: 0 };
+          }
+        } else if (p.act.type === 'dodge') {
+          if (p.act.t >= CFG.dodge.duration) { p.act = { type: 'idle', t: 0, dir: 0 }; }
+        }
+      }
+
+      // movement
+      var mx = inp.move || 0, sx = inp.strafe || 0;
+      var factor = 1;
+      if (p.act.type === 'attack') { factor = CFG.attack.moveFactor; }
+      else if (p.blockHeld) { factor = CFG.block.moveFactor; }
+
+      var vx = 0, vy = 0;
+      if (p.act.type === 'dodge') {
+        vx = Math.sin(p.act.dir) * CFG.dodge.speed;
+        vy = Math.cos(p.act.dir) * CFG.dodge.speed;
+      } else if (mx || sx) {
+        var len = Math.hypot(mx, sx);
+        if (len > 1) { mx /= len; sx /= len; }
+        vx = (Math.sin(p.heading) * mx + Math.cos(p.heading) * sx) * CFG.moveSpeed * factor;
+        vy = (Math.cos(p.heading) * mx - Math.sin(p.heading) * sx) * CFG.moveSpeed * factor;
+      }
+
+      if (vx || vy) {
+        p.x += vx * dt;
+        p.y += vy * dt;
+        var r = Math.hypot(p.x, p.y);
+        var lim = CFG.arenaRadius - CFG.edgeMargin;
+        if (r > lim) {
+          p.x = p.x * lim / r;
+          p.y = p.y * lim / r;
+          if (!p.edgeCooldown || state.t - p.edgeCooldown > 0.5) {
+            p.edgeCooldown = state.t;
+            emit('edge', { id: p.id, x: p.x, y: p.y });
+          }
+        }
+        // movement rustle cue so the player can hear their own steps
+        p.stepTimer = (p.stepTimer || 0) + dt;
+        var cadence = p.act.type === 'dodge' ? 0.12 : (p.blockHeld ? 0.55 : 0.40);
+        if (p.stepTimer >= cadence) {
+          p.stepTimer = 0;
+          emit('player_step', { id: p.id, x: p.x, y: p.y });
+        }
+      } else {
+        p.stepTimer = 0;
+      }
+
+      // stamina
+      if (p.act.type === 'idle') {
+        var regen = CFG.staminaRegen * (p.blockHeld ? 0.25 : 1);
+        p.stamina = Math.min(CFG.staminaMax, p.stamina + regen * dt);
+      }
+      if (p.blockHeld) {
+        p.stamina = Math.max(0, p.stamina - CFG.blockDrain * dt);
+      }
+    }
+
+    function resolvePlayerStrike(p) {
+      var best = null, bestD = 1e9;
+      for (var i = 0; i < state.enemies.length; i++) {
+        var e = state.enemies[i];
+        if (!e.alive) { continue; }
+        var d = dist(p, e);
+        if (d > CFG.attack.reach + CFG.enemy.radius) { continue; }
+        var b = Math.abs(normAngle(bearingTo(p, e) - p.heading));
+        if (b > CFG.attack.arc) { continue; }
+        if (d < bestD) { bestD = d; best = e; }
+      }
+      if (!best) { emit('swing_miss', { id: p.id }); return; }
+      best.hp -= CFG.attack.damage;
+      best.staggered = true;
+      if (best.hp <= 0) {
+        best.alive = false;
+        best.state = 'dead';
+        state.kills++;
+        p.kills++;
+        state.score += CFG.scoreKill;
+        emit('enemy_down', { id: best.id, x: best.x, y: best.y });
+      } else {
+        best.state = 'stagger';
+        best.t = 0;
+        emit('enemy_hit', { id: best.id, x: best.x, y: best.y, hp: best.hp });
+      }
+    }
+
+    /* ---- enemy update --------------------------------------------------- */
+    function updateEnemy(e, dt) {
+      if (!e.alive) { return; }
+      var target = null, bestD = 1e9;
+      for (var i = 0; i < state.players.length; i++) {
+        var pl = state.players[i];
+        if (!pl.alive) { continue; }
+        var dd = dist(e, pl);
+        if (dd < bestD) { bestD = dd; target = pl; }
+      }
+      if (!target) { return; }
+      e.targetId = target.id;
+      e.t += dt;
+
+      var toTarget = bearingTo(e, target);
+      e.heading = toTarget;
+
+      if (e.state === 'spawn') {
+        if (e.t >= CFG.enemy.spawnTime) { e.state = 'stalk'; e.t = 0; }
+        return;
+      }
+
+      if (e.state === 'stalk') {
+        var d = dist(e, target);
+        if (d < CFG.enemy.attackRange) {
+          e.state = 'telegraph';
+          e.t = 0;
+          emit('growl', { id: e.id, x: e.x, y: e.y, duration: e.telegraph });
+          return;
+        }
+        moveEnemy(e, Math.sin(toTarget), Math.cos(toTarget), CFG.enemy.speed, dt);
+        e.stepTimer += dt;
+        if (e.stepTimer >= CFG.enemy.stepInterval) {
+          e.stepTimer = 0;
+          emit('enemy_step', { id: e.id, x: e.x, y: e.y });
+        }
+        return;
+      }
+
+      if (e.state === 'telegraph') {
+        if (e.t >= e.telegraph) {
+          e.state = 'strike';
+          e.t = 0;
+          e.strikeDone = false;
+          emit('strike', { id: e.id, x: e.x, y: e.y });
+        }
+        return;
+      }
+
+      if (e.state === 'strike') {
+        if (!e.strikeDone && e.t >= CFG.enemy.strikeHitAt) {
+          e.strikeDone = true;
+          resolveEnemyStrike(e, target);
+        }
+        if (e.t >= CFG.enemy.strikeDur) { e.state = 'recover'; e.t = 0; }
+        return;
+      }
+
+      if (e.state === 'recover') {
+        if (e.t >= CFG.enemy.recover) { e.state = 'stalk'; e.t = 0; }
+        return;
+      }
+
+      if (e.state === 'stagger') {
+        if (e.t >= CFG.enemy.stagger) { e.state = 'stalk'; e.t = 0; }
+        return;
+      }
+    }
+
+    function moveEnemy(e, dx, dy, speed, dt) {
+      var sepX = 0, sepY = 0;
+      for (var i = 0; i < state.enemies.length; i++) {
+        var o = state.enemies[i];
+        if (o === e || !o.alive) { continue; }
+        var d = dist(e, o);
+        if (d < CFG.enemy.separation && d > 0.001) {
+          sepX += (e.x - o.x) / d * (CFG.enemy.separation - d);
+          sepY += (e.y - o.y) / d * (CFG.enemy.separation - d);
+        }
+      }
+      e.x += (dx * speed + sepX * 1.4) * dt;
+      e.y += (dy * speed + sepY * 1.4) * dt;
+      var r = Math.hypot(e.x, e.y);
+      var lim = CFG.arenaRadius - 0.8;
+      if (r > lim) { e.x = e.x * lim / r; e.y = e.y * lim / r; }
+    }
+
+    function resolveEnemyStrike(e, target) {
+      var d = dist(e, target);
+      if (d > CFG.enemy.strikeRange) { emit('strike_miss', { id: e.id }); return; }
+
+      var dodging = target.act.type === 'dodge' &&
+        target.act.t >= CFG.dodge.iframeStart && target.act.t <= CFG.dodge.iframeEnd;
+      if (dodging) { emit('dodged', { id: e.id, player: target.id }); return; }
+
+      if (target.blockHeld) {
+        var perfect = (state.t - target.blockSince) <= CFG.block.perfectWindow;
+        if (perfect) {
+          target.stamina = Math.max(0, target.stamina - 6);
+          e.state = 'stagger'; e.t = 0;
+          state.perfectBlocks++;
+          state.score += CFG.scorePerfectBlock;
+          emit('perfect_block', { id: e.id, player: target.id, x: e.x, y: e.y });
+          return;
+        }
+        if (target.stamina >= CFG.block.staminaPerHit) {
+          target.stamina -= CFG.block.staminaPerHit;
+          emit('blocked', { id: e.id, player: target.id, x: e.x, y: e.y });
+          return;
+        }
+        // guard break: half damage
+        target.stamina = 0;
+        var gb = Math.round(CFG.enemy.damage * CFG.block.guardBreakFactor);
+        applyDamage(target, gb, e);
+        emit('guard_break', { id: e.id, player: target.id, x: e.x, y: e.y });
+        return;
+      }
+
+      applyDamage(target, CFG.enemy.damage, e);
+    }
+
+    function applyDamage(p, dmg, e) {
+      p.hp -= dmg;
+      p.hurtFlash = 0.35;
+      p.lastHitAt = state.t;
+      p.act = { type: 'idle', t: 0, dir: 0 };
+      emit('player_hurt', { id: p.id, hp: Math.max(0, p.hp), dmg: dmg, x: p.x, y: p.y, enemy: e ? e.id : null });
+      if (p.hp <= 0) {
+        p.hp = 0;
+        p.alive = false;
+        emit('player_dead', { id: p.id, x: p.x, y: p.y });
+      }
+    }
+
+    /* ---- main step ------------------------------------------------------ */
+    function step(dt, inputs) {
+      if (!(dt > 0)) { return state; }
+      dt = Math.min(dt, 0.05);
+      state.t += dt;
+      state.tick++;
+      inputs = inputs || {};
+
+      if (state.phase === 'ready') {
+        state.players.forEach(function (p) { updatePlayer(p, inputs[p.id], dt); });
+        return state;
+      }
+      if (state.phase === 'over') { return state; }
+      if (state.phase === 'round_clear') {
+        state.phaseTimer += dt;
+        state.players.forEach(function (p) { updatePlayer(p, inputs[p.id], dt); });
+        if (state.phaseTimer >= CFG.roundClearDelay) { startRound(state.round + 1); }
+        return state;
+      }
+
+      state.players.forEach(function (p) { updatePlayer(p, inputs[p.id], dt); });
+
+      for (var i = 0; i < state.enemies.length; i++) { updateEnemy(state.enemies[i], dt); }
+
+      state.score += CFG.scorePerSecond * dt;
+
+      // round bookkeeping
+      var anyAlive = state.enemies.some(function (e) { return e.alive; });
+      if (state.enemies.length && !anyAlive) {
+        state.phase = 'round_clear';
+        state.phaseTimer = 0;
+        state.score += CFG.scoreRound;
+        emit('round_clear', { round: state.round, score: Math.round(state.score) });
+      }
+      if (!state.players.some(function (p) { return p.alive; })) {
+        state.phase = 'over';
+        state.phaseTimer = 0;
+        emit('game_over', {
+          round: state.round,
+          score: Math.round(state.score),
+          time: Math.round(state.t),
+          kills: state.kills
+        });
+      }
+      return state;
+    }
+
+    function drainEvents() {
+      var out = state.events;
+      state.events = [];
+      return out;
+    }
+
+    /* ---- read-only views used by audio, speech, UI and tests ------------- */
+    function localPlayer(id) {
+      for (var i = 0; i < state.players.length; i++) {
+        if (state.players[i].id === id) { return state.players[i]; }
+      }
+      return state.players[0] || null;
+    }
+
+    function snapshot() {
+      return {
+        t: +state.t.toFixed(3),
+        phase: state.phase,
+        round: state.round,
+        score: Math.round(state.score),
+        kills: state.kills,
+        perfectBlocks: state.perfectBlocks,
+        players: state.players.map(function (p) {
+          return {
+            id: p.id, x: +p.x.toFixed(2), y: +p.y.toFixed(2),
+            heading: +p.heading.toFixed(3), hp: Math.max(0, Math.round(p.hp)),
+            stamina: Math.round(p.stamina), alive: p.alive, act: p.act.type,
+            blocking: p.blockHeld
+          };
+        }),
+        enemies: state.enemies.map(function (e) {
+          return {
+            id: e.id, x: +e.x.toFixed(2), y: +e.y.toFixed(2), hp: e.hp,
+            alive: e.alive, state: e.state
+          };
+        })
+      };
+    }
+
+    return {
+      state: state,
+      cfg: CFG,
+      step: step,
+      begin: begin,
+      reset: reset,
+      addPlayer: addPlayer,
+      startRound: startRound,
+      drainEvents: drainEvents,
+      snapshot: snapshot,
+      localPlayer: localPlayer,
+      helpers: { normAngle: normAngle, bearingTo: bearingTo, dist: dist, clamp: clamp }
+    };
+  }
+
+  return { createSim: createSim, CFG: CFG, LANDMARKS: LANDMARKS };
+}));
+
+</script>
+<script>
+/* ==== js/audio.js ==== */
+/* =============================================================================
+   Night Arena - audio renderer
+   -----------------------------------------------------------------------------
+   Everything you hear. Takes a plain state description (positions + headings +
+   events) and turns it into stereo sound. It never touches the simulation and
+   never reads input, so the same renderer will serve a two-player match by
+   simply being told which player's ears it is rendering for.
+
+   The engine is built on any BaseAudioContext, so the exact same code can run
+   on a live AudioContext or on an OfflineAudioContext for measurement.
+   ========================================================================== */
+(function (root) {
+  'use strict';
+
+  var TAU = Math.PI * 2;
+
+  function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
+  function normAngle(a) {
+    a = a % TAU;
+    if (a > Math.PI) { a -= TAU; }
+    if (a < -Math.PI) { a += TAU; }
+    return a;
+  }
+
+  function create(ctx, opts) {
+    opts = opts || {};
+    var now = function () { return ctx.currentTime; };
+
+    /* ---- master chain -------------------------------------------------- */
+    var master = ctx.createGain();
+    master.gain.value = opts.volume == null ? 0.85 : opts.volume;
+
+    var comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = -20;
+    comp.knee.value = 24;
+    comp.ratio.value = 4;
+    comp.attack.value = 0.004;
+    comp.release.value = 0.18;
+
+    master.connect(comp);
+    comp.connect(ctx.destination);
+
+    /* ears: channel-split analysers so the game can be played from its own
+       output (used by the audio-only test pilot and by nothing else) */
+    var splitter = ctx.createChannelSplitter(2);
+    var anaL = ctx.createAnalyser(); anaL.fftSize = 1024;
+    var anaR = ctx.createAnalyser(); anaR.fftSize = 1024;
+    var lowTap = ctx.createBiquadFilter(); lowTap.type = 'lowpass'; lowTap.frequency.value = 500;
+    var highTap = ctx.createBiquadFilter(); highTap.type = 'highpass'; highTap.frequency.value = 2500;
+    var anaLow = ctx.createAnalyser(); anaLow.fftSize = 1024;
+    var anaHigh = ctx.createAnalyser(); anaHigh.fftSize = 1024;
+    master.connect(splitter);
+    splitter.connect(anaL, 0);
+    splitter.connect(anaR, 1);
+    master.connect(lowTap); lowTap.connect(anaLow);
+    master.connect(highTap); highTap.connect(anaHigh);
+
+    /* ---- reusable noise ------------------------------------------------ */
+    var noiseBuf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 2), ctx.sampleRate);
+    (function () {
+      var d = noiseBuf.getChannelData(0);
+      var seed = 12345;
+      for (var i = 0; i < d.length; i++) {
+        seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+        d[i] = (seed / 0x3fffffff) - 1;
+      }
+    })();
+    function noise() {
+      var s = ctx.createBufferSource();
+      s.buffer = noiseBuf;
+      s.loop = true;
+      s.loopStart = 0;
+      s.loopEnd = noiseBuf.duration;
+      return s;
+    }
+
+    /* ---- spatial bus ---------------------------------------------------- */
+    function makeBus(kind) {
+      var input = ctx.createGain(); input.gain.value = 1;
+      var lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 12000; lp.Q.value = 0.4;
+      var gain = ctx.createGain(); gain.gain.value = 0;
+      var panner = ctx.createStereoPanner();
+      input.connect(lp); lp.connect(gain); gain.connect(panner); panner.connect(master);
+      return { id: null, kind: kind || 'sfx', input: input, lp: lp, gain: gain, panner: panner, bedGain: null };
+    }
+
+    var buses = Object.create(null);
+    var listener = { x: 0, y: 0, heading: 0 };
+
+    function busFor(id, kind) {
+      if (!buses[id]) { buses[id] = makeBus(kind); buses[id].id = id; }
+      return buses[id];
+    }
+    function dropBus(id) {
+      var b = buses[id];
+      if (!b) { return; }
+      try { b.panner.disconnect(); b.gain.disconnect(); b.lp.disconnect(); b.input.disconnect(); } catch (e) { /* already gone */ }
+      delete buses[id];
+    }
+
+    function setListener(l) { listener.x = l.x; listener.y = l.y; listener.heading = l.heading; }
+
+    /* the one place where "where something is" becomes "what you hear":
+       pan from the bearing relative to the facing direction, gain and a
+       low-pass from the distance, a small rear attenuation so front and back
+       are not identical. */
+    function spatial(id, x, y, gainMul, kind) {
+      var b = busFor(id, kind);
+      var dx = x - listener.x, dy = y - listener.y;
+      var d = Math.hypot(dx, dy);
+      var bearing = normAngle(Math.atan2(dx, dy) - listener.heading);
+      var pan = Math.sin(bearing);
+      var rear = Math.cos(bearing) < 0;
+      var att = 1 / (1 + 0.16 * d);
+      var g = att * (rear ? 0.8 : 1) * (gainMul == null ? 1 : gainMul);
+      var cutoff = clamp(200 + 13000 / (1 + 0.30 * d), 200, 16000) * (rear ? 0.72 : 1);
+      var t = now();
+      b.panner.pan.setTargetAtTime(clamp(pan, -1, 1), t, 0.015);
+      b.gain.gain.setTargetAtTime(clamp(g, 0, 1.4), t, 0.02);
+      b.lp.frequency.setTargetAtTime(cutoff, t, 0.03);
+      b.lastPan = clamp(pan, -1, 1);
+      b.lastGain = clamp(g, 0, 1.4);
+      b.lastDist = d;
+      return b;
+    }
+
+    /* ---- synth helpers --------------------------------------------------- */
+    function tone(bus, at, o) {
+      var t = at;
+      var osc = ctx.createOscillator();
+      osc.type = o.type || 'sine';
+      osc.frequency.setValueAtTime(o.f0, t);
+      if (o.f1 != null) {
+        if (o.exp) { osc.frequency.exponentialRampToValueAtTime(Math.max(1, o.f1), t + o.dur); }
+        else { osc.frequency.linearRampToValueAtTime(o.f1, t + o.dur); }
+      }
+      var g = ctx.createGain();
+      var peak = o.gain == null ? 0.3 : o.gain;
+      var atk = o.attack == null ? 0.005 : o.attack;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(peak, t + atk);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + o.dur);
+      var node = osc;
+      if (o.filter) {
+        var f = ctx.createBiquadFilter();
+        f.type = o.filter.type || 'lowpass';
+        f.frequency.setValueAtTime(o.filter.f0 || 2000, t);
+        if (o.filter.f1) { f.frequency.exponentialRampToValueAtTime(o.filter.f1, t + o.dur); }
+        f.Q.value = o.filter.q == null ? 1 : o.filter.q;
+        node.connect(f); node = f;
+      }
+      node.connect(g); g.connect(bus.input);
+      osc.start(t); osc.stop(t + o.dur + 0.05);
+    }
+
+    function burst(bus, at, o) {
+      var t = at;
+      var src = noise();
+      var f = ctx.createBiquadFilter();
+      f.type = o.type || 'bandpass';
+      f.frequency.setValueAtTime(o.f0 || 1000, t);
+      if (o.f1) { f.frequency.exponentialRampToValueAtTime(Math.max(30, o.f1), t + o.dur); }
+      f.Q.value = o.q == null ? 1 : o.q;
+      var g = ctx.createGain();
+      var peak = o.gain == null ? 0.3 : o.gain;
+      var atk = o.attack == null ? 0.003 : o.attack;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(peak, t + atk);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + o.dur);
+      src.connect(f); f.connect(g); g.connect(bus.input);
+      src.start(t); src.stop(t + o.dur + 0.05);
+    }
+
+    /* ---- one shots ------------------------------------------------------- */
+    var api = {};
+
+    api.setVolume = function (v) { master.gain.setTargetAtTime(v, now(), 0.05); };
+
+    /* buses that sit in the middle of your head: your own body, the voice of
+       the game, the heartbeat. They are never placed in the arena. */
+    api.centerBus = function (id) {
+      var b = busFor(id, 'center');
+      b.gain.gain.value = 1;
+      b.panner.pan.value = 0;
+      b.lp.frequency.value = 18000;
+      return b;
+    };
+
+    api.setListener = setListener;
+    api.spatial = spatial;
+    api.busFor = busFor;
+    api.dropBus = dropBus;
+
+    api.footstep = function (id, at, heavy) {
+      var b = busFor(id);
+      var t = at == null ? now() : at;
+      burst(b, t, { type: 'bandpass', f0: heavy ? 520 : 720, q: 1.1, dur: 0.10, gain: heavy ? 0.62 : 0.4 });
+      tone(b, t, { type: 'sine', f0: 82, f1: 46, dur: 0.11, gain: heavy ? 0.5 : 0.3 });
+      if (heavy) {
+        burst(b, t + 0.01, { type: 'highpass', f0: 3000, q: 0.7, dur: 0.035, gain: 0.16 });
+      }
+    };
+
+    api.playerStep = function (id, at) {
+      var b = busFor(id);
+      var t = at == null ? now() : at;
+      burst(b, t, { type: 'lowpass', f0: 900, q: 0.7, dur: 0.07, gain: 0.16 });
+      tone(b, t, { type: 'sine', f0: 96, f1: 58, dur: 0.07, gain: 0.12 });
+    };
+
+    api.growl = function (id, dur, at) {
+      var b = busFor(id);
+      var t = at == null ? now() : at;
+      var d = Math.max(0.35, dur || 0.7);
+      var osc = ctx.createOscillator();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(74, t);
+      osc.frequency.linearRampToValueAtTime(112, t + d);
+      var vib = ctx.createOscillator(); vib.frequency.value = 7.5;
+      var vibGain = ctx.createGain(); vibGain.gain.value = 5;
+      vib.connect(vibGain); vibGain.connect(osc.frequency);
+      var f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(420, t);
+      f.frequency.linearRampToValueAtTime(900, t + d); f.Q.value = 3;
+      var g = ctx.createGain();
+      g.gain.setValueAtTime(0.14, t);
+      g.gain.linearRampToValueAtTime(0.62, t + d * 0.7);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.08);
+      osc.connect(f); f.connect(g); g.connect(b.input);
+      osc.start(t); osc.stop(t + d + 0.12);
+      vib.start(t); vib.stop(t + d + 0.12);
+      burst(b, t + d * 0.4, { type: 'bandpass', f0: 380, f1: 700, q: 0.9, dur: d * 0.6, gain: 0.18, attack: d * 0.3 });
+    };
+
+    api.strike = function (id, at) {
+      var b = busFor(id);
+      var t = at == null ? now() : at;
+      burst(b, t, { type: 'bandpass', f0: 700, f1: 2400, q: 0.8, dur: 0.16, gain: 0.55 });
+      tone(b, t, { type: 'triangle', f0: 220, f1: 90, dur: 0.14, gain: 0.2 });
+    };
+
+    api.swing = function (id, at) {
+      var b = busFor(id);
+      var t = at == null ? now() : at;
+      burst(b, t, { type: 'bandpass', f0: 1900, f1: 420, q: 1.2, dur: 0.13, gain: 0.4 });
+    };
+
+    api.enemyHit = function (id, at) {
+      var b = busFor(id);
+      var t = at == null ? now() : at;
+      tone(b, t, { type: 'sine', f0: 240, f1: 80, dur: 0.18, gain: 0.6 });
+      burst(b, t, { type: 'bandpass', f0: 1100, q: 0.8, dur: 0.12, gain: 0.4 });
+    };
+
+    api.enemyDown = function (id, at) {
+      var b = busFor(id);
+      var t = at == null ? now() : at;
+      tone(b, t, { type: 'sawtooth', f0: 190, f1: 44, dur: 0.75, gain: 0.45, filter: { type: 'lowpass', f0: 900, f1: 200 } });
+      burst(b, t, { type: 'lowpass', f0: 700, f1: 180, q: 0.6, dur: 0.7, gain: 0.28 });
+    };
+
+    api.playerHurt = function (id, at) {
+      var b = busFor(id);
+      var t = at == null ? now() : at;
+      tone(b, t, { type: 'sine', f0: 150, f1: 52, dur: 0.3, gain: 0.85 });
+      burst(b, t, { type: 'lowpass', f0: 1400, f1: 300, q: 0.7, dur: 0.16, gain: 0.5 });
+      tone(b, t + 0.02, { type: 'sine', f0: 2200, f1: 2100, dur: 0.5, gain: 0.06 });
+    };
+
+    api.block = function (id, at) {
+      var b = busFor(id);
+      var t = at == null ? now() : at;
+      tone(b, t, { type: 'square', f0: 900, dur: 0.14, gain: 0.16, filter: { type: 'bandpass', f0: 1200, q: 2 } });
+      tone(b, t, { type: 'square', f0: 1345, dur: 0.12, gain: 0.12, filter: { type: 'bandpass', f0: 1600, q: 2 } });
+      burst(b, t, { type: 'highpass', f0: 2500, dur: 0.05, gain: 0.2 });
+    };
+
+    api.perfectBlock = function (id, at) {
+      var b = busFor(id);
+      var t = at == null ? now() : at;
+      [1568, 2093, 3136].forEach(function (f, i) {
+        tone(b, t + i * 0.012, { type: 'sine', f0: f, dur: 0.55, gain: 0.16 - i * 0.03 });
+      });
+    };
+
+    api.dodge = function (id, at) {
+      var b = busFor(id);
+      var t = at == null ? now() : at;
+      burst(b, t, { type: 'bandpass', f0: 1400, f1: 320, q: 0.8, dur: 0.3, gain: 0.4, attack: 0.02 });
+      burst(b, t + 0.12, { type: 'lowpass', f0: 600, q: 0.6, dur: 0.14, gain: 0.16 });
+    };
+
+    api.edge = function (id, at) {
+      var b = busFor(id);
+      var t = at == null ? now() : at;
+      burst(b, t, { type: 'bandpass', f0: 2600, q: 0.6, dur: 0.26, gain: 0.32, attack: 0.02 });
+      tone(b, t, { type: 'sine', f0: 70, f1: 45, dur: 0.16, gain: 0.3 });
+    };
+
+    api.noStamina = function (id, at) {
+      var b = busFor(id);
+      var t = at == null ? now() : at;
+      tone(b, t, { type: 'square', f0: 140, f1: 90, dur: 0.09, gain: 0.1, filter: { type: 'lowpass', f0: 500 } });
+    };
+
+    api.turnTick = function (id, steps, at) {
+      var b = busFor(id);
+      var t = at == null ? now() : at;
+      var base = steps > 0 ? 1046 : 880;
+      tone(b, t, { type: 'sine', f0: base, dur: 0.05, gain: 0.12 });
+      tone(b, t, { type: 'sine', f0: base * 1.5, dur: 0.03, gain: 0.05 });
+    };
+
+    /* distance cue: one to three soft taps, fewer taps means closer */
+    api.ping = function (id, taps, at) {
+      var b = busFor(id);
+      var t = at == null ? now() : at;
+      var n = clamp(taps | 0, 1, 3);
+      for (var i = 0; i < n; i++) {
+        tone(b, t + i * 0.11, { type: 'sine', f0: 1180, dur: 0.055, gain: 0.14 });
+      }
+    };
+
+    api.gong = function (at) {
+      var b = busFor('center');
+      var t = at == null ? now() : at;
+      [110, 165, 220].forEach(function (f, i) {
+        tone(b, t + i * 0.01, { type: 'sine', f0: f, dur: 1.6 - i * 0.3, gain: 0.3 - i * 0.06, attack: 0.01 });
+      });
+      burst(b, t, { type: 'lowpass', f0: 800, q: 0.5, dur: 0.8, gain: 0.12 });
+    };
+
+    api.death = function (at) {
+      var b = busFor('center');
+      var t = at == null ? now() : at;
+      tone(b, t, { type: 'sine', f0: 90, f1: 28, dur: 2.4, gain: 0.5, attack: 0.02 });
+      tone(b, t, { type: 'triangle', f0: 136, f1: 34, dur: 2.0, gain: 0.2, attack: 0.02 });
+      burst(b, t, { type: 'lowpass', f0: 900, f1: 120, q: 0.4, dur: 2.2, gain: 0.2, attack: 0.05 });
+    };
+
+    api.roundClear = function (at) {
+      var b = busFor('center');
+      var t = at == null ? now() : at;
+      [392, 523, 659].forEach(function (f, i) {
+        tone(b, t + i * 0.11, { type: 'sine', f0: f, dur: 0.5, gain: 0.18 });
+      });
+    };
+
+    /* ---- continuous bodies: landmarks and the heartbeat ------------------ */
+    var beds = {};
+    function makeBed(id, build) {
+      var b = busFor(id, 'bed');
+      var g = ctx.createGain(); g.gain.value = 1;
+      b.bedGain = g;
+      g.connect(b.input);
+      build(b, g);
+      beds[id] = b;
+    }
+
+    api.addLandmarks = function (landmarks, at) {
+      landmarks.forEach(function (l) {
+        if (beds[l.id]) { return; }
+        makeBed(l.id, function (b, g) {
+          if (l.kind === 'stream') {
+            var s = noise();
+            var f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1500; f.Q.value = 0.5;
+            var gg = ctx.createGain(); gg.gain.value = 0.10;
+            var lfo = ctx.createOscillator(); lfo.frequency.value = 0.21;
+            var lfoG = ctx.createGain(); lfoG.gain.value = 0.05;
+            lfo.connect(lfoG); lfoG.connect(gg.gain);
+            s.connect(f); f.connect(gg); gg.connect(g);
+            s.start(at || 0); lfo.start(at || 0);
+          } else if (l.kind === 'fire') {
+            var s2 = noise();
+            var f2 = ctx.createBiquadFilter(); f2.type = 'lowpass'; f2.frequency.value = 900; f2.Q.value = 0.8;
+            var g2 = ctx.createGain(); g2.gain.value = 0.045;
+            s2.connect(f2); f2.connect(g2); g2.connect(g);
+            s2.start(at || 0);
+            var hum = ctx.createOscillator(); hum.type = 'sine'; hum.frequency.value = 58;
+            var hg = ctx.createGain(); hg.gain.value = 0.03;
+            hum.connect(hg); hg.connect(g); hum.start(at || 0);
+          } else if (l.kind === 'tree') {
+            var s3 = noise();
+            var f3 = ctx.createBiquadFilter(); f3.type = 'lowpass'; f3.frequency.value = 320; f3.Q.value = 1.2;
+            var g3 = ctx.createGain(); g3.gain.value = 0.075;
+            var lfo3 = ctx.createOscillator(); lfo3.frequency.value = 0.07;
+            var lfo3g = ctx.createGain(); lfo3g.gain.value = 0.07;
+            lfo3.connect(lfo3g); lfo3g.connect(g3.gain);
+            s3.connect(f3); f3.connect(g3); g3.connect(g);
+            s3.start(at || 0); lfo3.start(at || 0);
+          } else if (l.kind === 'rock') {
+            var hum2 = ctx.createOscillator(); hum2.type = 'sine'; hum2.frequency.value = 62;
+            var hg2 = ctx.createGain(); hg2.gain.value = 0.07;
+            hum2.connect(hg2); hg2.connect(g); hum2.start(at || 0);
+            var s4 = noise();
+            var f4 = ctx.createBiquadFilter(); f4.type = 'bandpass'; f4.frequency.value = 190; f4.Q.value = 7;
+            var g4 = ctx.createGain(); g4.gain.value = 0.06;
+            s4.connect(f4); f4.connect(g4); g4.connect(g);
+            s4.start(at || 0);
+          } else if (l.kind === 'totem') {
+            /* the centre beacon: a slow stone pulse, always findable */
+            var g5 = ctx.createGain(); g5.gain.value = 1;
+            g5.connect(g);
+            var pulseBus = { input: g5 };
+            api._totemPulse = function (when) {
+              tone(pulseBus, when, { type: 'sine', f0: 196, dur: 0.55, gain: 0.12, attack: 0.01 });
+              tone(pulseBus, when, { type: 'sine', f0: 392, dur: 0.3, gain: 0.05, attack: 0.01 });
+            };
+          }
+        });
+      });
+    };
+
+    api.setDuck = function (k) {
+      var v = clamp(k, 0.15, 1);
+      Object.keys(beds).forEach(function (id) {
+        var b = beds[id];
+        if (b.bedGain) { b.bedGain.gain.setTargetAtTime(v, now(), 0.15); }
+      });
+    };
+
+    /* ambient life: fire crackles, owl hoots, the totem pulse */
+    var ambT = { crackle: 0, owl: 0, totem: 0, seed: 777 };
+    function rnd() {
+      ambT.seed = (ambT.seed * 1103515245 + 12345) & 0x7fffffff;
+      return ambT.seed / 0x7fffffff;
+    }
+    api.ambientTick = function (dt) {
+      ambT.crackle -= dt; ambT.owl -= dt; ambT.totem -= dt;
+      if (ambT.crackle <= 0) {
+        ambT.crackle = 0.09 + rnd() * 0.35;
+        var fb = buses.fire;
+        if (fb) { burst(fb, now(), { type: 'bandpass', f0: 1800 + rnd() * 2500, q: 2, dur: 0.03 + rnd() * 0.05, gain: 0.05 + rnd() * 0.08 }); }
+      }
+      if (ambT.owl <= 0) {
+        ambT.owl = 7 + rnd() * 8;
+        var tb = buses.tree;
+        if (tb) {
+          var t0 = now() + 0.05;
+          tone(tb, t0, { type: 'sine', f0: 420, f1: 380, dur: 0.22, gain: 0.1, attack: 0.03 });
+          tone(tb, t0 + 0.32, { type: 'sine', f0: 400, f1: 340, dur: 0.3, gain: 0.08, attack: 0.03 });
+        }
+      }
+      if (ambT.totem <= 0) {
+        ambT.totem = 2.4;
+        if (api._totemPulse) { api._totemPulse(now() + 0.02); }
+      }
+    };
+
+    /* heartbeat: the health meter you can hear. Faster and louder as it drops. */
+    var beatT = 0;
+    api.heartTick = function (dt, hpRatio, alive) {
+      if (!alive) { return; }
+      var interval = 0.95 - 0.5 * (1 - hpRatio);       // 0.95s full -> 0.45s near death
+      var peak = 0.04 + 0.26 * Math.pow(1 - hpRatio, 1.4);
+      beatT -= dt;
+      if (beatT <= 0) {
+        beatT = interval;
+        var b = busFor('heart');
+        var t = now();
+        tone(b, t, { type: 'sine', f0: 62, f1: 40, dur: 0.14, gain: peak });
+        tone(b, t + interval * 0.28, { type: 'sine', f0: 54, f1: 36, dur: 0.12, gain: peak * 0.7 });
+      }
+    };
+
+    /* tinnitus when badly hurt: quiet, high, and impossible to ignore */
+    var ringOsc = null, ringGain = null;
+    api.setRing = function (on) {
+      if (on && !ringOsc) {
+        ringOsc = ctx.createOscillator(); ringOsc.type = 'sine'; ringOsc.frequency.value = 3100;
+        ringGain = ctx.createGain(); ringGain.gain.value = 0;
+        ringOsc.connect(ringGain); ringGain.connect(busFor('center').input);
+        ringOsc.start();
+      }
+      if (ringGain) { ringGain.gain.setTargetAtTime(on ? 0.012 : 0, now(), 0.4); }
+    };
+
+    /* ---- measurement ----------------------------------------------------- */
+    function rms(analyser) {
+      var buf = new Float32Array(analyser.fftSize);
+      analyser.getFloatTimeDomainData(buf);
+      var s = 0;
+      for (var i = 0; i < buf.length; i++) { s += buf[i] * buf[i]; }
+      return Math.sqrt(s / buf.length);
+    }
+    function peak(analyser) {
+      var buf = new Float32Array(analyser.fftSize);
+      analyser.getFloatTimeDomainData(buf);
+      var m = 0;
+      for (var i = 0; i < buf.length; i++) { var v = Math.abs(buf[i]); if (v > m) { m = v; } }
+      return m;
+    }
+    api.ears = function () {
+      return {
+        l: +rms(anaL).toFixed(5),
+        r: +rms(anaR).toFixed(5),
+        lp: +peak(anaL).toFixed(5),
+        rp: +peak(anaR).toFixed(5),
+        low: +rms(anaLow).toFixed(5),
+        high: +rms(anaHigh).toFixed(5),
+        state: ctx.state
+      };
+    };
+
+    api.debugBuses = function () {
+      var out = {};
+      Object.keys(buses).forEach(function (id) {
+        var b = buses[id];
+        out[id] = {
+          pan: +(b.panner.pan.value || 0).toFixed(4),
+          gain: +(b.gain.gain.value || 0).toFixed(4),
+          dist: b.lastDist == null ? null : +b.lastDist.toFixed(2),
+          cutoff: +(b.lp.frequency.value || 0).toFixed(0)
+        };
+      });
+      return out;
+    };
+
+    api.master = master;
+    api.ctx = ctx;
+    return api;
+  }
+
+  root.NightAudio = { create: create };
+}(typeof self !== 'undefined' ? self : this));
+
+</script>
+<script>
+/* ==== js/speech.js ==== */
+/* =============================================================================
+   Night Arena - speech
+   -----------------------------------------------------------------------------
+   The game's own voice. Only the announcements that carry information you
+   cannot get from the soundscape: round, danger to your life, death, score.
+   Nothing narrates what you can already hear.
+
+   Pacing does not depend on the browser firing onend (Chrome sometimes never
+   does): each line is given its estimated speaking time and the queue moves on
+   when that elapses, whichever comes first. A critical line interrupts.
+   With no voices installed the text still goes to the aria-live region, so a
+   screen reader speaks it instead.
+   ========================================================================== */
+(function (root) {
+  'use strict';
+
+  var STRINGS = {
+    hi: {
+      round_start: 'राउंड {round}. {count} दुश्मन.',
+      round_clear: 'राउंड {round} पूरा.',
+      half_health: 'आधी जान बची.',
+      low_health: 'जान कम है. बचो.',
+      death: 'तुम गिर गए. राउंड {round}. स्कोर {score}. दोबारा खेलने के लिए स्पेस दबाओ.',
+      start: 'जंगल का मैदान. हेडफ़ोन लगाओ. सुनो, दुश्मन आ रहा है.',
+      where_face: 'तुम {dir} मुख करके हो.',
+      where_place: '{name}, {reldir}, {dist} मीटर.',
+      where_threat: '{n} दुश्मन, {reldir}, {dist} मीटर.',
+      where_none: 'कोई दुश्मन नहीं.',
+      where_health: 'जान {hp} प्रतिशत.',
+      repeat_none: 'अभी कुछ नहीं कहा.',
+      settings_open: 'सेटिंग्स.',
+      dirs: ['उत्तर', 'उत्तर-पूर्व', 'पूर्व', 'दक्षिण-पूर्व', 'दक्षिण', 'दक्षिण-पश्चिम', 'पश्चिम', 'उत्तर-पश्चिम'],
+      rel: ['सामने', 'सामने-दाएँ', 'दाएँ', 'पीछे-दाएँ', 'पीछे', 'पीछे-बाएँ', 'बाएँ', 'सामने-बाएँ'],
+      names: { stream: 'झरना', fire: 'अलाव', tree: 'सूखा पेड़', rock: 'चट्टान', totem: 'पत्थर का टोटम' }
+    },
+    en: {
+      round_start: 'Round {round}. {count} enemies.',
+      round_clear: 'Round {round} clear.',
+      half_health: 'Half health.',
+      low_health: 'Health low. Get out.',
+      death: 'You are down. Round {round}. Score {score}. Press space to play again.',
+      start: 'Jungle clearing. Headphones on. Listen. Something is coming.',
+      where_face: 'You face {dir}.',
+      where_place: '{name}, {reldir}, {dist} metres.',
+      where_threat: '{n} enemy, {reldir}, {dist} metres.',
+      where_none: 'No enemies.',
+      where_health: 'Health {hp} percent.',
+      repeat_none: 'Nothing to repeat.',
+      settings_open: 'Settings.',
+      dirs: ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'],
+      rel: ['front', 'front-right', 'right', 'back-right', 'behind', 'back-left', 'left', 'front-left'],
+      names: { stream: 'stream', fire: 'campfire', tree: 'dead tree', rock: 'rock face', totem: 'stone totem' }
+    }
+  };
+
+  function fmt(str, params) {
+    return String(str).replace(/\{(\w+)\}/g, function (m, k) {
+      return params && params[k] != null ? params[k] : m;
+    });
+  }
+
+  function create(opts) {
+    opts = opts || {};
+    var synth = root.speechSynthesis || null;
+    var state = {
+      enabled: opts.enabled !== false,
+      rate: opts.rate || 1,
+      lang: opts.lang || 'hi',
+      last: '',
+      lastAt: 0,
+      log: [],
+      voices: [],
+      noVoices: false,
+      speaking: false
+    };
+    var queue = [];
+    var current = null;
+    var timer = null;
+    var stale = false;
+    var onAnnounce = opts.onAnnounce || function () {};
+
+    function refreshVoices() {
+      if (!synth) { state.noVoices = true; state.voices = []; return; }
+      try { state.voices = synth.getVoices() || []; } catch (e) { state.voices = []; }
+      state.noVoices = state.voices.length === 0;
+    }
+    refreshVoices();
+    if (synth && typeof synth.addEventListener === 'function') {
+      try { synth.addEventListener('voiceschanged', refreshVoices); } catch (e) { /* older browsers */ }
+    }
+
+    function pickVoice(lang) {
+      var want = lang === 'hi' ? ['hi-in', 'hi'] : ['en-in', 'en-gb', 'en-us', 'en'];
+      for (var i = 0; i < want.length; i++) {
+        for (var j = 0; j < state.voices.length; j++) {
+          if (String(state.voices[j].lang || '').toLowerCase().indexOf(want[i]) === 0) { return state.voices[j]; }
+        }
+      }
+      return null;
+    }
+
+    function estimateMs(text, rate) {
+      var words = String(text).split(/\s+/).length;
+      return Math.max(900, (words * 360 + 420) / Math.max(0.5, rate));
+    }
+
+    function finish() {
+      clearTimeout(timer);
+      timer = null;
+      state.speaking = false;
+      current = null;
+      pump();
+    }
+
+    function pump() {
+      if (current || !queue.length) { return; }
+      current = queue.shift();
+      var entry = current.entry;
+      entry.spoken = true;
+      entry.spokenAt = Date.now();
+
+      if (!state.enabled || !synth) { current = null; pump(); return; }
+
+      refreshVoices();
+      if (!state.voices.length) {
+        // no voice to speak with: the text already went to the live region
+        current = null;
+        pump();
+        return;
+      }
+
+      try {
+        if (stale) { synth.cancel(); stale = false; }
+        var u = new SpeechSynthesisUtterance(current.text);
+        u.lang = state.lang === 'hi' ? 'hi-IN' : 'en-IN';
+        var v = pickVoice(state.lang);
+        if (v) { u.voice = v; }
+        u.rate = state.rate;
+        u.pitch = 1;
+        u.volume = 1;
+        u.onend = function () { if (current && current.entry === entry) { finish(); } };
+        u.onerror = function () { if (current && current.entry === entry) { finish(); } };
+        synth.speak(u);
+        state.speaking = true;
+        timer = setTimeout(function () {
+          stale = true;
+          if (current && current.entry === entry) { finish(); }
+        }, estimateMs(current.text, state.rate));
+      } catch (e) {
+        current = null;
+        pump();
+      }
+    }
+
+    var api = {};
+    api.strings = STRINGS;
+
+    api.say = function (key, params, priority) {
+      var s = STRINGS[state.lang][key];
+      if (!s) { return ''; }
+      return api.sayText(fmt(s, params), priority);
+    };
+
+    api.sayText = function (text, priority) {
+      if (!text) { return ''; }
+      var pr = priority == null ? 1 : priority;
+
+      if (pr >= 2 && current) {
+        // a line that matters interrupts one that does not
+        if (current.priority < 2) {
+          current.entry.dropped = true;
+          clearTimeout(timer);
+          current = null;
+          state.speaking = false;
+          stale = true;
+        }
+      }
+      if (pr >= 2) {
+        queue.forEach(function (q) { q.entry.dropped = true; });
+        queue.length = 0;
+      }
+      if (queue.length >= 3) { queue.shift().entry.dropped = true; }
+
+      var entry = { t: Date.now(), text: text, lang: state.lang, spoken: false, dropped: false };
+      queue.push({ text: text, priority: pr, entry: entry });
+      state.log.push(entry);
+      if (state.log.length > 80) { state.log.shift(); }
+      state.last = text;
+      state.lastAt = entry.t;
+      onAnnounce(text);
+      pump();
+      return text;
+    };
+
+    api.raw = function (key) { return STRINGS[state.lang][key]; };
+
+    api.stop = function () {
+      queue.forEach(function (q) { q.entry.dropped = true; });
+      queue.length = 0;
+      current = null;
+      clearTimeout(timer);
+      state.speaking = false;
+      if (synth) { try { synth.cancel(); } catch (e) { /* ignore */ } }
+    };
+
+    api.setEnabled = function (on) {
+      state.enabled = !!on;
+      if (!state.enabled) { api.stop(); }
+    };
+    api.isEnabled = function () { return state.enabled; };
+    api.setRate = function (r) { state.rate = Math.max(0.5, Math.min(2, r)); };
+    api.getRate = function () { return state.rate; };
+    api.setLang = function (l) { state.lang = (l === 'en' ? 'en' : 'hi'); api.stop(); };
+    api.getLang = function () { return state.lang; };
+    api.lastText = function () { return state.last; };
+    api.state = state;
+    api.refreshVoices = refreshVoices;
+    api.pending = function () { return queue.length + (current ? 1 : 0); };
+    api.estimateMs = estimateMs;
+
+    return api;
+  }
+
+  root.NightSpeech = { create: create, STRINGS: STRINGS };
+}(typeof self !== 'undefined' ? self : this));
+
+</script>
+<script>
+/* ==== js/input.js ==== */
+/* =============================================================================
+   Night Arena - input
+   -----------------------------------------------------------------------------
+   Turns keys, swipes and the accessible button pad into plain intents. It knows
+   nothing about the game and never touches the simulation directly: the shell
+   reads intent('p1') once per simulation tick and hands it to sim.step().
+
+   For a second player over the network, that player's intents arrive from the
+   peer link and are read the same way; this module then simply produces the
+   intents for whichever player ids are local.
+   ========================================================================== */
+(function (root) {
+  'use strict';
+
+  var KEYS = {
+    turnLeft: ['ArrowLeft', 'a', 'A'],
+    turnRight: ['ArrowRight', 'd', 'D'],
+    forward: ['ArrowUp', 'w', 'W'],
+    back: ['ArrowDown', 's', 'S'],
+    strafeLeft: ['q', 'Q'],
+    strafeRight: ['e', 'E'],
+    attack: [' ', 'Spacebar', 'j', 'J', 'f', 'F'],
+    block: ['k', 'K', 'Shift'],
+    dodge: ['l', 'L'],
+    where: ['h', 'H'],
+    repeat: ['r', 'R'],
+    settings: ['Escape', 'p', 'P'],
+    start: ['Enter', ' ']
+  };
+
+  function has(list, code, key) {
+    for (var i = 0; i < list.length; i++) {
+      if (list[i] === code || list[i] === key) { return true; }
+    }
+    return false;
+  }
+
+  function create(opts) {
+    var surface = opts.surface || document.body;
+    var onAction = opts.onAction || function () {};
+    var enabled = true;
+
+    var st = {
+      turnQueue: 0,
+      move: 0,
+      strafe: 0,
+      attack: false,
+      block: false,
+      dodge: false,
+      dodgeDir: null,
+      heldTurn: 0,
+      turnRepeat: 0,
+      lunge: 0,
+      lastGesture: null,
+      gestureCount: 0
+    };
+
+    var held = { forward: false, back: false, strafeL: false, strafeR: false };
+
+    function action(name, arg) { onAction(name, arg); }
+
+    function stepTurn(dir) {
+      st.turnQueue += dir;
+      st.gestureCount++;
+      st.lastGesture = dir < 0 ? 'turn-left' : 'turn-right';
+    }
+
+    /* ---- keyboard ------------------------------------------------------- */
+    function onKeyDown(e) {
+      if (!enabled) { return; }
+      var code = e.code || '';
+      var key = e.key || '';
+
+      if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) { return; }
+
+      if (has(KEYS.turnLeft, code, key)) { if (!e.repeat) { stepTurn(-1); st.heldTurn = -1; st.turnRepeat = 0.28; } e.preventDefault(); return; }
+      if (has(KEYS.turnRight, code, key)) { if (!e.repeat) { stepTurn(1); st.heldTurn = 1; st.turnRepeat = 0.28; } e.preventDefault(); return; }
+      if (has(KEYS.forward, code, key)) { held.forward = true; e.preventDefault(); return; }
+      if (has(KEYS.back, code, key)) { held.back = true; e.preventDefault(); return; }
+      if (has(KEYS.strafeLeft, code, key)) { held.strafeL = true; e.preventDefault(); return; }
+      if (has(KEYS.strafeRight, code, key)) { held.strafeR = true; e.preventDefault(); return; }
+      if (has(KEYS.attack, code, key)) {
+        if (!e.repeat) {
+          if (opts.isStartKey && opts.isStartKey()) { action('start'); }
+          else { st.attack = true; st.lastGesture = 'attack'; st.gestureCount++; }
+        }
+        e.preventDefault(); return;
+      }
+      if (has(KEYS.block, code, key)) { st.block = true; e.preventDefault(); return; }
+      if (has(KEYS.dodge, code, key)) { if (!e.repeat) { st.dodge = true; st.lastGesture = 'dodge'; st.gestureCount++; } e.preventDefault(); return; }
+      if (has(KEYS.where, code, key)) { if (!e.repeat) { action('where'); } e.preventDefault(); return; }
+      if (has(KEYS.repeat, code, key)) { if (!e.repeat) { action('repeat'); } e.preventDefault(); return; }
+      if (has(KEYS.settings, code, key)) { if (!e.repeat) { action('settings'); } e.preventDefault(); return; }
+      if (code === 'Enter') { action('start'); e.preventDefault(); }
+    }
+
+    function onKeyUp(e) {
+      var code = e.code || '';
+      var key = e.key || '';
+      if (has(KEYS.turnLeft, code, key) || has(KEYS.turnRight, code, key)) { st.heldTurn = 0; }
+      if (has(KEYS.forward, code, key)) { held.forward = false; }
+      if (has(KEYS.back, code, key)) { held.back = false; }
+      if (has(KEYS.strafeLeft, code, key)) { held.strafeL = false; }
+      if (has(KEYS.strafeRight, code, key)) { held.strafeR = false; }
+      if (has(KEYS.block, code, key)) { st.block = false; }
+    }
+
+    function onBlur() {
+      held.forward = held.back = held.strafeL = held.strafeR = false;
+      st.block = false;
+      st.heldTurn = 0;
+    }
+
+    window.addEventListener('keydown', onKeyDown, { passive: false });
+    window.addEventListener('keyup', onKeyUp);
+    window.addEventListener('blur', onBlur);
+
+    /* ---- touch gestures on the game surface ----------------------------- */
+    var touches = [];
+    var gesture = null;
+
+    function pt(t) { return { x: t.clientX, y: t.clientY }; }
+
+    function onTouchStart(e) {
+      if (!enabled) { return; }
+      e.preventDefault();
+      for (var i = 0; i < e.changedTouches.length; i++) {
+        var t = e.changedTouches[i];
+        touches.push({ id: t.identifier, x: t.clientX, y: t.clientY, t0: performance.now() });
+      }
+      if (e.touches.length >= 2) { st.block = true; gesture = { type: 'block' }; return; }
+      if (touches.length === 1) {
+        gesture = { type: 'pending', x: touches[0].x, y: touches[0].y, t0: performance.now() };
+      }
+    }
+
+    function onTouchMove(e) {
+      if (!enabled) { return; }
+      e.preventDefault();
+    }
+
+    function onTouchEnd(e) {
+      if (!enabled) { return; }
+      e.preventDefault();
+      if (e.touches.length < 2) { st.block = false; }
+      if (!gesture) { touches = []; return; }
+      if (gesture.type === 'block') { touches = []; gesture = null; return; }
+
+      var t = e.changedTouches[0];
+      var dx = t.clientX - gesture.x;
+      var dy = t.clientY - gesture.y;
+      var dt = performance.now() - gesture.t0;
+      var adx = Math.abs(dx), ady = Math.abs(dy);
+
+      if (adx < 18 && ady < 18 && dt < 350) {
+        st.attack = true; st.lastGesture = 'tap-attack'; st.gestureCount++;
+      } else if (adx < 18 && ady < 18 && dt >= 600) {
+        action('where'); st.lastGesture = 'longpress-where';
+      } else if (adx > ady && adx > 40) {
+        var steps = Math.min(3, Math.max(1, Math.round(adx / 90)));
+        for (var i = 0; i < steps; i++) { stepTurn(dx > 0 ? 1 : -1); }
+      } else if (ady > adx && ady > 40) {
+        if (dy < 0) { st.lunge = 0.45; st.lastGesture = 'swipe-forward'; }
+        else { st.dodge = true; st.dodgeDir = Math.PI; st.lastGesture = 'swipe-dodge'; }
+      }
+      touches = [];
+      gesture = null;
+    }
+
+    surface.addEventListener('touchstart', onTouchStart, { passive: false });
+    surface.addEventListener('touchmove', onTouchMove, { passive: false });
+    surface.addEventListener('touchend', onTouchEnd, { passive: false });
+    surface.addEventListener('touchcancel', onTouchEnd, { passive: false });
+
+    /* ---- accessible button pad ------------------------------------------ */
+    function bindPad(rootEl) {
+      if (!rootEl) { return; }
+      var buttons = rootEl.querySelectorAll('[data-act]');
+      Array.prototype.forEach.call(buttons, function (btn) {
+        var act = btn.getAttribute('data-act');
+        var hold = btn.getAttribute('data-hold') === 'true';
+
+        function down(ev) {
+          ev.preventDefault();
+          btn.classList.add('is-down');
+          if (act === 'turn-left') { stepTurn(-1); }
+          else if (act === 'turn-right') { stepTurn(1); }
+          else if (act === 'forward') { held.forward = true; }
+          else if (act === 'back') { held.back = true; }
+          else if (act === 'attack') { st.attack = true; st.gestureCount++; st.lastGesture = 'btn-attack'; }
+          else if (act === 'block') { st.block = true; }
+          else if (act === 'dodge') { st.dodge = true; st.lastGesture = 'btn-dodge'; }
+          else if (act === 'where') { action('where'); }
+          else if (act === 'repeat') { action('repeat'); }
+          else if (act === 'settings') { action('settings'); }
+          else if (act === 'start') { action('start'); }
+        }
+        function up(ev) {
+          ev.preventDefault();
+          btn.classList.remove('is-down');
+          if (act === 'forward') { held.forward = false; }
+          if (act === 'back') { held.back = false; }
+          if (act === 'block') { st.block = false; }
+        }
+        btn.addEventListener('pointerdown', down);
+        btn.addEventListener('pointerup', up);
+        btn.addEventListener('pointercancel', up);
+        btn.addEventListener('pointerleave', function (ev) {
+          if (btn.classList.contains('is-down')) { up(ev); }
+        });
+        if (!hold) {
+          btn.addEventListener('click', function (ev) { ev.preventDefault(); });
+        }
+      });
+    }
+
+    /* ---- per tick bookkeeping ------------------------------------------- */
+    function tick(dt) {
+      if (st.heldTurn !== 0) {
+        st.turnRepeat -= dt;
+        if (st.turnRepeat <= 0) { st.turnRepeat = 0.2; st.turnQueue += st.heldTurn; }
+      }
+      if (st.lunge > 0) { st.lunge -= dt; }
+    }
+
+    /* ---- the intent handed to the simulation ---------------------------- */
+    function intent(playerId) {
+      var move = 0;
+      if (held.forward || st.lunge > 0) { move += 1; }
+      if (held.back) { move -= 1; }
+      var strafe = 0;
+      if (held.strafeR) { strafe += 1; }
+      if (held.strafeL) { strafe -= 1; }
+
+      var out = {
+        turn: st.turnQueue,
+        move: move,
+        strafe: strafe,
+        attack: st.attack,
+        block: st.block,
+        dodge: st.dodge,
+        dodgeDir: st.dodgeDir
+      };
+      st.turnQueue = 0;
+      st.attack = false;
+      st.dodge = false;
+      st.dodgeDir = null;
+      return out;
+    }
+
+    function setEnabled(on) { enabled = !!on; if (!on) { onBlur(); } }
+
+    function trigger(name) {
+      if (name === 'attack') { st.attack = true; st.lastGesture = 'trigger-attack'; st.gestureCount++; }
+      else if (name === 'dodge') { st.dodge = true; st.lastGesture = 'trigger-dodge'; }
+      else if (name === 'where') { action('where'); }
+    }
+
+    return {
+      trigger: trigger,
+      intent: intent,
+      tick: tick,
+      bindPad: bindPad,
+      setEnabled: setEnabled,
+      state: st,
+      held: held,
+      debug: function () {
+        return {
+          turnQueue: st.turnQueue, move: held.forward ? 1 : (held.back ? -1 : 0),
+          block: st.block, lastGesture: st.lastGesture, gestures: st.gestureCount
+        };
+      }
+    };
+  }
+
+  root.NightInput = { create: create };
+}(typeof self !== 'undefined' ? self : this));
+
+</script>
+<script>
+/* ==== js/main.js ==== */
+/* =============================================================================
+   Night Arena - shell
+   -----------------------------------------------------------------------------
+   Wires the pure simulation to the audio renderer, the input layer, the voice
+   and the (almost empty) screen. This is the only file that knows all of them.
+   ========================================================================== */
+(function (root) {
+  'use strict';
+
+  var TAU = Math.PI * 2;
+  var STEP = 1 / 60;
+
+  var el = {
+    stage: document.getElementById('stage'),
+    hud: document.getElementById('hud'),
+    round: document.getElementById('hud-round'),
+    score: document.getElementById('hud-score'),
+    hpBar: document.getElementById('hp-fill'),
+    stBar: document.getElementById('st-fill'),
+    overlay: document.getElementById('overlay'),
+    overlayTitle: document.getElementById('overlay-title'),
+    overlayBody: document.getElementById('overlay-body'),
+    overlayBtn: document.getElementById('overlay-btn'),
+    settings: document.getElementById('settings'),
+    pad: document.getElementById('pad'),
+    live: document.getElementById('live'),
+    help: document.getElementById('help')
+  };
+
+  var sim = root.NightSim.createSim({ seed: 20261220 });
+  sim.addPlayer('p1');
+
+  var audio = null;
+  var speech = root.NightSpeech.create({
+    enabled: true,
+    rate: 1,
+    lang: 'hi',
+    onAnnounce: function (text) {
+      if (el.live) { el.live.textContent = text; }
+    }
+  });
+
+  var input = root.NightInput.create({
+    surface: el.stage,
+    onAction: function (name, arg) { onAction(name, arg); },
+    isStartKey: function () { return sim.state.phase === 'ready' || sim.state.phase === 'over'; }
+  });
+  input.bindPad(el.pad);
+
+  var app = {
+    paused: false,
+    timeScale: 1,
+    acc: 0,
+    last: 0,
+    running: false,
+    sweep: [],
+    pingTimer: 0,
+    saidHalf: false,
+    saidLow: false,
+    started: false
+  };
+
+  /* ---- small helpers -------------------------------------------------- */
+  function fmt(str, params) {
+    return String(str).replace(/\{(\w+)\}/g, function (m, k) {
+      return params && params[k] != null ? params[k] : m;
+    });
+  }
+  function normAngle(a) {
+    a = a % TAU;
+    if (a > Math.PI) { a -= TAU; }
+    if (a < -Math.PI) { a += TAU; }
+    return a;
+  }
+  function dirIndex(bearing) {
+    var i = Math.round(normAngle(bearing) / (Math.PI / 4));
+    return ((i % 8) + 8) % 8;
+  }
+  function compassIndex(heading) {
+    var i = Math.round((((heading % TAU) + TAU) % TAU) / (Math.PI / 4));
+    return i % 8;
+  }
+  function metres(d) { return Math.max(1, Math.round(d)); }
+
+  /* ---- audio bootstrap (needs a user gesture) ------------------------- */
+  function ensureAudio() {
+    if (audio) {
+      if (audio.ctx.state === 'suspended') { audio.ctx.resume(); }
+      return audio;
+    }
+    var Ctx = root.AudioContext || root.webkitAudioContext;
+    if (!Ctx) { return null; }
+    var ctx = new Ctx();
+    audio = root.NightAudio.create(ctx, {});
+    audio.centerBus('center');
+    audio.centerBus('self');
+    audio.centerBus('heart');
+    audio.addLandmarks(sim.state.landmarks, 0);
+    if (ctx.state === 'suspended') { ctx.resume(); }
+    return audio;
+  }
+
+  function ensureSpatial(id, x, y) {
+    if (!audio) { return; }
+    audio.spatial(id, x, y, 1, 'sfx');
+  }
+
+  /* ---- events from the simulation ------------------------------------- */
+  function handleEvents(events) {
+    for (var i = 0; i < events.length; i++) {
+      var e = events[i];
+      if (!audio) { continue; }
+      switch (e.type) {
+        case 'round_start':
+          audio.gong();
+          speech.say('round_start', { round: e.round, count: e.count }, 2);
+          app.saidHalf = false; app.saidLow = false;
+          break;
+        case 'round_clear':
+          audio.roundClear();
+          speech.say('round_clear', { round: e.round }, 1);
+          break;
+        case 'game_over':
+          audio.death();
+          audio.setRing(false);
+          speech.say('death', { round: e.round, score: e.score }, 2);
+          showOverlay('over');
+          break;
+        case 'enemy_spawn':
+          ensureSpatial(e.id, e.x, e.y);
+          audio.growl(e.id, 0.5);
+          break;
+        case 'enemy_step':
+          ensureSpatial(e.id, e.x, e.y);
+          audio.footstep(e.id, null, true);
+          break;
+        case 'growl':
+          ensureSpatial(e.id, e.x, e.y);
+          audio.growl(e.id, e.duration || 0.7);
+          break;
+        case 'strike':
+          ensureSpatial(e.id, e.x, e.y);
+          audio.strike(e.id);
+          break;
+        case 'strike_miss':
+          break;
+        case 'enemy_hit':
+          ensureSpatial(e.id, e.x, e.y);
+          audio.enemyHit(e.id);
+          break;
+        case 'enemy_down':
+          ensureSpatial(e.id, e.x, e.y);
+          audio.enemyDown(e.id);
+          break;
+        case 'player_step':
+          audio.playerStep('self');
+          break;
+        case 'turn':
+          audio.turnTick('self', e.steps);
+          break;
+        case 'swing':
+          audio.swing('self');
+          break;
+        case 'swing_miss':
+          break;
+        case 'block_up':
+          audio.block('self');
+          break;
+        case 'blocked':
+          ensureSpatial(e.id, e.x, e.y);
+          audio.block(e.id);
+          break;
+        case 'perfect_block':
+          ensureSpatial(e.id, e.x, e.y);
+          audio.perfectBlock(e.id);
+          break;
+        case 'guard_break':
+          audio.playerHurt('self');
+          break;
+        case 'dodge':
+          audio.dodge('self');
+          break;
+        case 'dodged':
+          audio.dodge('self');
+          break;
+        case 'player_hurt':
+          audio.playerHurt('self');
+          checkHealthSpeech(e.hp);
+          break;
+        case 'player_dead':
+          break;
+        case 'no_stamina':
+          audio.noStamina('self');
+          break;
+        case 'edge':
+          audio.edge('self');
+          break;
+        default:
+          break;
+      }
+    }
+  }
+
+  function checkHealthSpeech(hp) {
+    if (hp <= 0) { return; }
+    if (!app.saidLow && hp <= 25) { app.saidLow = true; speech.say('low_health', null, 2); }
+    else if (!app.saidHalf && hp <= 50) { app.saidHalf = true; speech.say('half_health', null, 1); }
+  }
+
+  /* ---- frame work ------------------------------------------------------ */
+  function updateAudio(dt) {
+    if (!audio) { return; }
+    var p = sim.localPlayer('p1');
+    if (!p) { return; }
+    audio.setListener({ x: p.x, y: p.y, heading: p.heading });
+
+    var nearest = 99;
+    for (var i = 0; i < sim.state.enemies.length; i++) {
+      var e = sim.state.enemies[i];
+      if (!e.alive) { continue; }
+      audio.spatial(e.id, e.x, e.y, 1, 'sfx');
+      var d = Math.hypot(e.x - p.x, e.y - p.y);
+      if (d < nearest) { nearest = d; }
+    }
+    for (var j = 0; j < sim.state.landmarks.length; j++) {
+      var l = sim.state.landmarks[j];
+      audio.spatial(l.id, l.x, l.y, 1, 'bed');
+    }
+
+    audio.setDuck(nearest < 8 ? 0.45 + 0.55 * (nearest / 8) : 1);
+    audio.ambientTick(dt);
+    audio.heartTick(dt, Math.max(0, p.hp) / 100, p.alive && sim.state.phase === 'playing');
+    audio.setRing(p.alive && p.hp > 0 && p.hp <= 30 && sim.state.phase === 'playing');
+
+    // nearest threat distance cue: 1 tap close, 2 mid, 3 far
+    app.pingTimer -= dt;
+    if (app.pingTimer <= 0 && sim.state.phase === 'playing' && nearest < 99) {
+      app.pingTimer = 2.4;
+      var taps = nearest < 4 ? 1 : (nearest < 9 ? 2 : 3);
+      var near = null;
+      for (var k = 0; k < sim.state.enemies.length; k++) {
+        var en = sim.state.enemies[k];
+        if (!en.alive) { continue; }
+        if (near === null || Math.hypot(en.x - p.x, en.y - p.y) < Math.hypot(near.x - p.x, near.y - p.y)) { near = en; }
+      }
+      if (near) { audio.spatial(near.id, near.x, near.y); audio.ping(near.id, taps); }
+    }
+
+    // the "where am I" sweep: one ping per landmark, in sequence
+    if (app.sweep.length) {
+      app.sweep[0].delay -= dt;
+      if (app.sweep[0].delay <= 0) {
+        var s = app.sweep.shift();
+        audio.spatial(s.id, s.x, s.y);
+        audio.ping(s.id, s.taps || 1);
+      }
+    }
+  }
+
+  function updateHud() {
+    var p = sim.localPlayer('p1');
+    if (!p) { return; }
+    if (el.round) { el.round.textContent = sim.state.phase === 'ready' ? '' : ('राउंड ' + sim.state.round); }
+    if (el.score) { el.score.textContent = sim.state.phase === 'ready' ? '' : String(Math.round(sim.state.score)); }
+    if (el.hpBar) { el.hpBar.style.width = Math.max(0, p.hp) + '%'; }
+    if (el.stBar) { el.stBar.style.width = Math.max(0, p.stamina) + '%'; }
+  }
+
+  function frame(now) {
+    if (!app.running) { return; }
+    if (!app.last) { app.last = now; }
+    var dt = Math.min(0.1, (now - app.last) / 1000);
+    app.last = now;
+
+    if (!app.paused) {
+      app.acc += dt * app.timeScale;
+      var guard = 0;
+      while (app.acc >= STEP && guard < 40) {
+        input.tick(STEP);
+        var intents = {};
+        intents.p1 = input.intent('p1');
+        sim.step(STEP, intents);
+        app.acc -= STEP;
+        guard++;
+        if (sim.state.events.length) { handleEvents(sim.drainEvents()); }
+      }
+      updateAudio(dt);
+      updateHud();
+    }
+    requestAnimationFrame(frame);
+  }
+
+  /* ---- overlay and settings -------------------------------------------- */
+  function showOverlay(kind) {
+    if (!el.overlay) { return; }
+    el.overlay.hidden = false;
+    if (kind === 'start') {
+      el.overlayTitle.textContent = 'जंगल का मैदान · Night Arena';
+      el.overlayBody.innerHTML = 'सुनकर खेलो. हेडफ़ोन लगाओ.<br><span class="dim">Play by ear. Headphones on.</span>';
+      el.overlayBtn.textContent = 'शुरू करो / Start';
+      el.overlayBtn.setAttribute('aria-label', 'Start the game');
+    } else if (kind === 'over') {
+      el.overlayTitle.textContent = 'तुम गिर गए · You are down';
+      el.overlayBody.innerHTML = 'राउंड ' + sim.state.round + ' · स्कोर ' + Math.round(sim.state.score) +
+        '<br><span class="dim">Round ' + sim.state.round + ' · score ' + Math.round(sim.state.score) + '</span>';
+      el.overlayBtn.textContent = 'फिर खेलो / Play again';
+      el.overlayBtn.setAttribute('aria-label', 'Play again');
+    }
+    try { el.overlayBtn.focus(); } catch (e) { /* ignore */ }
+  }
+
+  function hideOverlay() {
+    if (el.overlay) { el.overlay.hidden = true; }
+  }
+
+  function startGame() {
+    ensureAudio();
+    if (sim.state.phase === 'ready') {
+      hideOverlay();
+      app.running = true;
+      if (!app.last) { app.last = performance.now(); }
+      if (!app.started) {
+        app.started = true;
+        speech.say('start', null, 2);
+        requestAnimationFrame(frame);
+      }
+      sim.begin();
+      input.setEnabled(true);
+    } else if (sim.state.phase === 'over') {
+      restart();
+    }
+  }
+
+  function restart() {
+    ensureAudio();
+    sim.reset(20261220 + Math.floor(Math.random() * 100000));
+    app.saidHalf = false; app.saidLow = false;
+    app.paused = false;
+    hideOverlay();
+    app.running = true;
+    app.last = performance.now();
+    sim.begin();
+    requestAnimationFrame(frame);
+  }
+
+  function openSettings() {
+    if (!el.settings) { return; }
+    el.settings.hidden = false;
+    app.paused = true;
+    var first = el.settings.querySelector('button');
+    if (first) { first.focus(); }
+    speech.say('settings_open', null, 1);
+  }
+  function closeSettings() {
+    if (!el.settings) { return; }
+    el.settings.hidden = true;
+    app.paused = false;
+    app.last = performance.now();
+    try { el.overlayBtn.focus(); } catch (e) { /* ignore */ }
+  }
+
+  /* ---- where am I ------------------------------------------------------ */
+  function whereAmI() {
+    var p = sim.localPlayer('p1');
+    if (!p || !audio) { return; }
+    var S = speech.raw.bind(speech);
+    var dirs = S('dirs'), rel = S('rel'), names = S('names');
+    var parts = [];
+    parts.push(fmt(S('where_face'), { dir: dirs[compassIndex(p.heading)] }));
+
+    var lms = sim.state.landmarks.slice().sort(function (a, b) {
+      return Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y);
+    }).slice(0, 2);
+    lms.forEach(function (l) {
+      var b = normAngle(Math.atan2(l.x - p.x, l.y - p.y) - p.heading);
+      parts.push(fmt(S('where_place'), {
+        name: names[l.id] || l.id,
+        reldir: rel[dirIndex(b)],
+        dist: metres(Math.hypot(l.x - p.x, l.y - p.y))
+      }));
+    });
+
+    var alive = sim.state.enemies.filter(function (e) { return e.alive; });
+    if (!alive.length) {
+      parts.push(S('where_none'));
+    } else {
+      var near = alive.slice().sort(function (a, b) {
+        return Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y);
+      })[0];
+      var nb = normAngle(Math.atan2(near.x - p.x, near.y - p.y) - p.heading);
+      parts.push(fmt(S('where_threat'), {
+        n: alive.length,
+        reldir: rel[dirIndex(nb)],
+        dist: metres(Math.hypot(near.x - p.x, near.y - p.y))
+      }));
+    }
+    if (p.hp <= 60) { parts.push(fmt(S('where_health'), { hp: Math.round(p.hp) })); }
+
+    speech.sayText(parts.join(' '), 2);
+
+    // spatial sweep: hear where each landmark is, then the nearest threat
+    app.sweep = sim.state.landmarks.map(function (l) {
+      return { id: l.id, x: l.x, y: l.y, taps: 1, delay: 0.05 };
+    }).concat(alive.length ? [{
+      id: alive[0].id,
+      x: alive[0].x,
+      y: alive[0].y,
+      taps: 2,
+      delay: 0.05
+    }] : []);
+    // spread the pings out
+    app.sweep.forEach(function (s, i) { s.delay = 0.15 + i * 0.30; });
+  }
+
+  function repeatLast() {
+    var t = speech.lastText();
+    if (!t) { speech.say('repeat_none', null, 1); return; }
+    speech.sayText(t, 1);
+  }
+
+  /* ---- actions --------------------------------------------------------- */
+  function onAction(name) {
+    app.lastAction = name;
+    app.lastActionAt = Date.now();
+    if (name === 'start') {
+      if (!el.settings || el.settings.hidden) {
+        if (sim.state.phase === 'ready' || sim.state.phase === 'over') { startGame(); }
+      }
+      return;
+    }
+    if (name === 'where') { whereAmI(); return; }
+    if (name === 'repeat') { repeatLast(); return; }
+    if (name === 'settings') {
+      if (el.settings && el.settings.hidden) { openSettings(); } else { closeSettings(); }
+      return;
+    }
+  }
+
+  /* ---- settings panel -------------------------------------------------- */
+  function wireSettings() {
+    var s = el.settings;
+    if (!s) { return; }
+    var btnSpeech = s.querySelector('[data-set="speech"]');
+    var btnRateDown = s.querySelector('[data-set="rate-down"]');
+    var btnRateUp = s.querySelector('[data-set="rate-up"]');
+    var btnLang = s.querySelector('[data-set="lang"]');
+    var btnClose = s.querySelector('[data-set="close"]');
+    var rateOut = s.querySelector('[data-out="rate"]');
+    var speechOut = s.querySelector('[data-out="speech"]');
+    var langOut = s.querySelector('[data-out="lang"]');
+
+    function paint() {
+      if (speechOut) { speechOut.textContent = speech.isEnabled() ? 'चालू / on' : 'बंद / off'; }
+      if (rateOut) { rateOut.textContent = speech.getRate().toFixed(1) + '×'; }
+      if (langOut) { langOut.textContent = speech.getLang() === 'hi' ? 'हिंदी' : 'English'; }
+    }
+    paint();
+
+    if (btnSpeech) {
+      btnSpeech.addEventListener('click', function () {
+        speech.setEnabled(!speech.isEnabled());
+        paint();
+        if (speech.isEnabled()) { speech.sayText(speech.getLang() === 'hi' ? 'आवाज़ चालू.' : 'Voice on.', 2); }
+      });
+    }
+    if (btnRateDown) {
+      btnRateDown.addEventListener('click', function () {
+        speech.setRate(Math.round((speech.getRate() - 0.2) * 10) / 10); paint();
+        speech.sayText(speech.getLang() === 'hi' ? 'गति ' + speech.getRate().toFixed(1) : 'Rate ' + speech.getRate().toFixed(1), 2);
+      });
+    }
+    if (btnRateUp) {
+      btnRateUp.addEventListener('click', function () {
+        speech.setRate(Math.round((speech.getRate() + 0.2) * 10) / 10); paint();
+        speech.sayText(speech.getLang() === 'hi' ? 'गति ' + speech.getRate().toFixed(1) : 'Rate ' + speech.getRate().toFixed(1), 2);
+      });
+    }
+    if (btnLang) {
+      btnLang.addEventListener('click', function () {
+        speech.setLang(speech.getLang() === 'hi' ? 'en' : 'hi');
+        paint();
+        speech.sayText(speech.getLang() === 'hi' ? 'भाषा हिंदी.' : 'Language English.', 2);
+      });
+    }
+    if (btnClose) { btnClose.addEventListener('click', closeSettings); }
+  }
+
+  /* ---- boot ------------------------------------------------------------ */
+  if (el.overlayBtn) {
+    el.overlayBtn.addEventListener('click', function () {
+      if (sim.state.phase === 'over') { restart(); } else { startGame(); }
+    });
+  }
+  wireSettings();
+  showOverlay('start');
+
+  /* the stage itself is a start button before the first round */
+  if (el.stage) {
+    el.stage.addEventListener('click', function () {
+      if (sim.state.phase === 'ready' || sim.state.phase === 'over') { startGame(); return; }
+      if (sim.state.phase === 'playing') { input.trigger('attack'); }
+    });
+  }
+
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) { speech.stop(); }
+  });
+
+  /* ---- debug / test surface -------------------------------------------- */
+  root.__GAME = {
+    ready: true,
+    sim: sim,
+    audio: function () { return audio; },
+    speech: speech,
+    input: input,
+    app: app,
+    start: startGame,
+    restart: restart,
+    whereAmI: whereAmI,
+    repeatLast: repeatLast,
+    openSettings: openSettings,
+    closeSettings: closeSettings,
+    setTimeScale: function (v) { app.timeScale = v; },
+    setPaused: function (v) { app.paused = !!v; },
+    state: function () {
+      var p = sim.localPlayer('p1');
+      return {
+        phase: sim.state.phase,
+        round: sim.state.round,
+        score: Math.round(sim.state.score),
+        kills: sim.state.kills,
+        time: +sim.state.t.toFixed(2),
+        player: p ? {
+          x: +p.x.toFixed(2), y: +p.y.toFixed(2), heading: +p.heading.toFixed(3),
+          hp: Math.round(p.hp), stamina: Math.round(p.stamina), alive: p.alive,
+          act: p.act.type, blocking: p.blockHeld
+        } : null,
+        enemies: sim.state.enemies.map(function (e) {
+          return { id: e.id, x: +e.x.toFixed(2), y: +e.y.toFixed(2), hp: e.hp, alive: e.alive, state: e.state };
+        }),
+        buses: audio ? audio.debugBuses() : {},
+        ears: audio ? audio.ears() : null,
+        speech: {
+          enabled: speech.isEnabled(), rate: speech.getRate(), lang: speech.getLang(),
+          last: speech.lastText(), noVoices: speech.state.noVoices,
+          voices: speech.state.voices.length, logCount: speech.state.log.length,
+          log: speech.state.log.slice(-8), pending: speech.pending()
+        },
+        input: input.debug(),
+        paused: app.paused,
+        timeScale: app.timeScale,
+        lastAction: app.lastAction || null
+      };
+    },
+    /* renders the real spatialiser and the real footstep on an offline graph
+       and reports what came out of each channel */
+    probePan: function (bearingDeg, distance) {
+      var Ctx = root.OfflineAudioContext || root.webkitOfflineAudioContext;
+      if (!Ctx) { return Promise.reject(new Error('no OfflineAudioContext')); }
+      var d = distance == null ? 8 : distance;
+      var off = new Ctx(2, Math.floor(44100 * 0.6), 44100);
+      var eng = root.NightAudio.create(off, { volume: 1 });
+      eng.centerBus('center');
+      eng.setListener({ x: 0, y: 0, heading: 0 });
+      var rad = bearingDeg * Math.PI / 180;
+      eng.spatial('probe', Math.sin(rad) * d, Math.cos(rad) * d, 1);
+      eng.footstep('probe', 0.2, true);
+      return off.startRendering().then(function (buf) {
+        function rms(ch) {
+          var a = buf.getChannelData(ch), s = 0;
+          for (var i = 0; i < a.length; i++) { s += a[i] * a[i]; }
+          return Math.sqrt(s / a.length);
+        }
+        var l = rms(0), r = rms(1);
+        return {
+          bearing: bearingDeg, distance: d,
+          pan: eng.debugBuses().probe ? eng.debugBuses().probe.pan : null,
+          gain: eng.debugBuses().probe ? eng.debugBuses().probe.gain : null,
+          cutoff: eng.debugBuses().probe ? eng.debugBuses().probe.cutoff : null,
+          left: +l.toFixed(6), right: +r.toFixed(6),
+          louder: l > r * 1.2 ? 'left' : (r > l * 1.2 ? 'right' : 'even')
+        };
+      });
+    }
+  };
+}(typeof self !== 'undefined' ? self : this));
+
+</script>
+</body>
+</html>
