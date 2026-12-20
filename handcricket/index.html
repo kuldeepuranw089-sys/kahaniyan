@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a1a13">
+<meta name="description" content="Hand cricket online. Pick 1-6, same number is out. Play the computer, a friend by room code, or two players on one phone.">
+<title>Hand Cricket</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230a1a13'/%3E%3Ctext x='32' y='45' font-family='sans-serif' font-size='36' font-weight='bold' fill='%23f5a524' text-anchor='middle'%3E6%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="topbar">
+  <button id="btn-back" class="icon-btn" hidden aria-label="Back">&#8592;</button>
+  <div class="brand">Hand&nbsp;Cricket</div>
+  <div id="conn-badge" class="badge" hidden>Online</div>
+</header>
+
+<main id="app">
+
+  <div id="voice-bar" class="voice" hidden>
+    <button id="voice-btn" class="btn small voice-btn">&#127908; Turn on mic</button>
+    <span id="voice-status" class="voice-status">Voice chat is optional</span>
+  </div>
+
+  <!-- HOME -->
+  <section id="screen-home" class="screen">
+    <p class="kicker">1 to 6 &middot; same number is out</p>
+    <h1>Hand Cricket</h1>
+    <p class="sub">Bat and bowl with your fingers. Pick a number, the other side picks one too. Different numbers, you score yours. Same number, you're out.</p>
+
+    <div class="modes">
+      <button class="mode" data-mode="cpu">
+        <span class="mode-t">Vs Computer</span>
+        <span class="mode-d">Play solo against the bot</span>
+      </button>
+      <button class="mode" data-mode="online">
+        <span class="mode-t">Online 1v1</span>
+        <span class="mode-d">Room code + voice chat</span>
+      </button>
+      <button class="mode" data-mode="local">
+        <span class="mode-t">Team vs Team</span>
+        <span class="mode-d">Two players, one phone</span>
+      </button>
+    </div>
+
+    <div class="settings card">
+      <label class="field">Overs
+        <select id="sel-overs">
+          <option value="1">1</option>
+          <option value="2" selected>2</option>
+          <option value="3">3</option>
+          <option value="5">5</option>
+          <option value="10">10</option>
+        </select>
+      </label>
+      <label class="field">Wickets
+        <select id="sel-wickets">
+          <option value="1">1</option>
+          <option value="2">2</option>
+          <option value="3" selected>3</option>
+          <option value="5">5</option>
+        </select>
+      </label>
+    </div>
+
+    <details class="rules card">
+      <summary>How to play</summary>
+      <ul>
+        <li><b>Toss:</b> one side calls odd or even. Both show a number. If the total is odd or even as called, the caller wins the toss and picks bat or bowl.</li>
+        <li><b>Each ball:</b> batter and bowler both pick 1-6.</li>
+        <li>Different numbers: the batter scores their own number.</li>
+        <li>Same number: the batter is out.</li>
+        <li>Innings ends when the overs or wickets run out. Higher score wins. The side batting second wins by passing the target.</li>
+      </ul>
+    </details>
+  </section>
+
+  <!-- ONLINE LOBBY -->
+  <section id="screen-online" class="screen" hidden>
+    <h2>Online 1v1</h2>
+    <p class="sub">Make a room and send the code, or join with a code a friend sent you.</p>
+
+    <div id="lobby-start" class="card">
+      <button id="btn-create" class="btn primary block">Create room</button>
+      <div class="or"><span>or</span></div>
+      <input id="inp-code" class="code-input" placeholder="ROOM CODE" maxlength="6" autocapitalize="characters" autocomplete="off" spellcheck="false" inputmode="text">
+      <button id="btn-join" class="btn block">Join room</button>
+      <p id="lobby-error" class="error" hidden></p>
+    </div>
+
+    <div id="lobby-wait" class="card" hidden>
+      <p class="label">Room code</p>
+      <div id="room-code" class="room-code">------</div>
+      <div class="row">
+        <button id="btn-copy" class="btn small">Copy code</button>
+        <button id="btn-copy-link" class="btn small">Copy invite link</button>
+      </div>
+      <p id="lobby-status" class="status">Waiting for your opponent to join&hellip;</p>
+      <p class="hint">Keep this screen open. When they join, the toss starts.</p>
+    </div>
+  </section>
+
+  <!-- TOSS -->
+  <section id="screen-toss" class="screen" hidden>
+    <h2 id="toss-title">Toss</h2>
+    <p id="toss-sub" class="sub">Call it.</p>
+
+    <div id="toss-call-row" class="seg">
+      <button class="seg-btn" data-call="odd">Odd</button>
+      <button class="seg-btn" data-call="even">Even</button>
+    </div>
+
+    <p id="toss-pick-label" class="label center">Show your hand</p>
+    <div class="pad" id="toss-pad"></div>
+    <p id="toss-wait" class="wait" hidden>Waiting for your opponent&hellip;</p>
+  </section>
+
+  <!-- TOSS RESULT / CHOICE -->
+  <section id="screen-tosschoice" class="screen" hidden>
+    <h2 id="tc-title">Toss</h2>
+    <p id="tc-detail" class="sub"></p>
+    <div id="tc-actions" class="row center">
+      <button id="btn-bat" class="btn primary">Bat first</button>
+      <button id="btn-bowl" class="btn">Bowl first</button>
+    </div>
+    <p id="tc-wait" class="wait" hidden>Waiting for them to choose&hellip;</p>
+  </section>
+
+  <!-- PLAY -->
+  <section id="screen-play" class="screen" hidden>
+    <div class="scoreboard">
+      <div class="team" id="sb-a">
+        <span class="tname" id="sb-a-name">You</span>
+        <span class="tscore" id="sb-a-score">0/0</span>
+        <span class="tov" id="sb-a-ov">0.0</span>
+      </div>
+      <div class="vs">vs</div>
+      <div class="team" id="sb-b">
+        <span class="tname" id="sb-b-name">Them</span>
+        <span class="tscore" id="sb-b-score">0/0</span>
+        <span class="tov" id="sb-b-ov">0.0</span>
+      </div>
+    </div>
+
+    <p id="target-line" class="target" hidden></p>
+
+    <div class="reveal">
+      <div class="side">
+        <span class="lbl" id="rev-bat-name">You</span>
+        <span class="tag">bat</span>
+        <span class="num" id="rev-bat">&ndash;</span>
+      </div>
+      <div class="verdict" id="verdict">Pick 1&ndash;6</div>
+      <div class="side">
+        <span class="lbl" id="rev-bowl-name">Them</span>
+        <span class="tag">bowl</span>
+        <span class="num" id="rev-bowl">&ndash;</span>
+      </div>
+    </div>
+
+    <div class="pad" id="play-pad"></div>
+    <p id="play-wait" class="wait" hidden>Waiting&hellip;</p>
+
+    <ol id="ball-log" class="log"></ol>
+  </section>
+
+  <!-- INNINGS BREAK -->
+  <section id="screen-break" class="screen" hidden>
+    <h2>Innings break</h2>
+    <p id="break-line" class="sub"></p>
+    <div class="card center">
+      <p id="break-target" class="big-line"></p>
+      <button id="btn-continue" class="btn primary block">Start 2nd innings</button>
+      <p id="break-wait" class="wait" hidden>Waiting for the other side&hellip;</p>
+    </div>
+  </section>
+
+  <!-- RESULT -->
+  <section id="screen-result" class="screen" hidden>
+    <h2 id="result-title">Match over</h2>
+    <p id="result-sub" class="sub"></p>
+    <div class="card">
+      <div id="result-card" class="result-card"></div>
+    </div>
+    <div class="row center">
+      <button id="btn-rematch" class="btn primary">Rematch</button>
+      <button id="btn-home" class="btn">Home</button>
+    </div>
+    <p id="rematch-note" class="wait" hidden></p>
+  </section>
+
+</main>
+
+<!-- pass-the-phone / reveal overlay -->
+<div id="overlay" class="overlay" hidden>
+  <div class="overlay-box">
+    <h3 id="ov-title">Pass the phone</h3>
+    <p id="ov-text"></p>
+    <button id="ov-btn" class="btn primary block">Ready</button>
+  </div>
+</div>
+
+<audio id="remote-audio" autoplay playsinline></audio>
+
+<script src="vendor/peerjs.min.js"></script>
+<script src="game.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
