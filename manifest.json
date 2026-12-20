@@ -1,0 +1,19 @@
+{
+  "name": "Dark Tales — हिंदी ऑडियो स्टोरीज़",
+  "short_name": "Dark Tales",
+  "description": "हिंदी क्राइम, थ्रिलर, एक्शन और हॉरर ऑडियो कहानियाँ — जहाँ छोड़ा था वहीं से।",
+  "lang": "hi",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#080607",
+  "theme_color": "#0a0708",
+  "categories": ["entertainment", "books"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -6,6 +6,8 @@
 <meta name="theme-color" content="#0a0708" />
 <meta name="description" content="Dark Tales — हिंदी क्राइम, थ्रिलर, एक्शन और हॉरर ऑडियो कहानियाँ, जहाँ छोड़ा था वहीं से।" />
 <title>Dark Tales — हिंदी ऑडियो स्टोरीज़</title>
+<link rel="manifest" href="manifest.json" />
+<link rel="apple-touch-icon" href="icons/icon-192.png" />
 <link rel="stylesheet" href="app.css" />
 </head>
 <body>
@@ -159,5 +161,12 @@
 </noscript>
 
 <script src="app.js"></script>
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js').catch(function () { /* chalta rahe */ });
+    });
+  }
+</script>
 </body>
 </html>
