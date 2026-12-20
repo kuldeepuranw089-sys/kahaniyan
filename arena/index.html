@@ -43,6 +43,11 @@ body {
   touch-action: manipulation;
 }
 
+.stage:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -4px;
+}
+
 .stage {
   position: relative;
   flex: 1 1 auto;
@@ -162,13 +167,29 @@ button:focus-visible {
 /* ---- control pad -------------------------------------------------------- */
 #pad {
   flex: 0 0 auto;
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  display: flex;
+  flex-direction: column;
   gap: 8px;
   padding: 10px 10px calc(10px + env(safe-area-inset-bottom, 0px));
   background: #070707;
   border-top: 1px solid #141414;
 }
+
+.pad-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.pad-extra {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.pad-extra button { min-height: 40px; flex-direction: row; gap: 8px; }
+.pad-extra .glyph { font-size: 15px; }
+.pad-extra .lbl { font-size: 12px; }
 
 #pad button {
   min-height: 62px;
@@ -240,9 +261,8 @@ button:focus-visible {
 }
 
 @media (min-width: 900px) {
-  #pad { grid-template-columns: repeat(8, 1fr); }
-  #pad .wide { grid-column: span 2; }
-  #pad button { min-height: 56px; }
+  .pad-grid { grid-template-columns: repeat(8, 1fr); }
+  .pad-grid button { min-height: 56px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -253,7 +273,7 @@ button:focus-visible {
 </head>
 <body>
 
-<main id="stage" class="stage" aria-label="Game area. Swipe left or right to turn, swipe up to step forward, tap to attack, swipe down to dodge, two fingers to block, long press to ask where you are.">
+<main id="stage" class="stage" tabindex="0" aria-label="Game area. Swipe left or right to turn, swipe up to step forward, tap to attack, swipe down to dodge, two fingers to block, long press to ask where you are.">
 
   <div id="hud" aria-hidden="true">
     <div class="hud-top">
@@ -310,14 +330,20 @@ button:focus-visible {
 </main>
 
 <nav id="pad" aria-label="Game controls">
-  <button type="button" data-act="turn-left" aria-label="Turn left 45 degrees"><span class="glyph">↺</span><span class="lbl">बाएँ</span></button>
-  <button type="button" data-act="turn-right" aria-label="Turn right 45 degrees"><span class="glyph">↻</span><span class="lbl">दाएँ</span></button>
-  <button type="button" data-act="forward" data-hold="true" aria-label="Walk forward, hold to keep walking"><span class="glyph">↑</span><span class="lbl">आगे</span></button>
-  <button type="button" data-act="back" data-hold="true" aria-label="Step back, hold to keep walking back"><span class="glyph">↓</span><span class="lbl">पीछे</span></button>
-  <button type="button" data-act="attack" aria-label="Attack"><span class="glyph">⚔</span><span class="lbl">वार</span></button>
-  <button type="button" data-act="block" data-hold="true" aria-label="Block, hold while the enemy strikes"><span class="glyph">⛨</span><span class="lbl">रोको</span></button>
-  <button type="button" data-act="dodge" aria-label="Dodge, jump back out of reach"><span class="glyph">⇱</span><span class="lbl">बचो</span></button>
-  <button type="button" data-act="where" aria-label="Where am I: hear your position, the landmarks and the nearest threat"><span class="glyph">◎</span><span class="lbl">कहाँ हूँ</span></button>
+  <div class="pad-grid">
+    <button type="button" data-act="turn-left" aria-label="Turn left 45 degrees"><span class="glyph">↺</span><span class="lbl">बाएँ</span></button>
+    <button type="button" data-act="turn-right" aria-label="Turn right 45 degrees"><span class="glyph">↻</span><span class="lbl">दाएँ</span></button>
+    <button type="button" data-act="forward" data-hold="true" aria-pressed="false" aria-label="Walk forward. Hold to keep walking, or activate to start and stop."><span class="glyph">↑</span><span class="lbl">आगे</span></button>
+    <button type="button" data-act="back" data-hold="true" aria-pressed="false" aria-label="Walk back. Hold to keep walking, or activate to start and stop."><span class="glyph">↓</span><span class="lbl">पीछे</span></button>
+    <button type="button" data-act="attack" aria-label="Attack: swing at whatever is in front of you"><span class="glyph">⚔</span><span class="lbl">वार</span></button>
+    <button type="button" data-act="block" data-hold="true" aria-pressed="false" aria-label="Block. Hold while the enemy strikes, or activate to turn the block on and off."><span class="glyph">⛨</span><span class="lbl">रोको</span></button>
+    <button type="button" data-act="dodge" aria-label="Dodge back out of reach"><span class="glyph">⇱</span><span class="lbl">बचो</span></button>
+    <button type="button" data-act="where" aria-label="Where am I: hear your position, the landmarks and the nearest threat"><span class="glyph">◎</span><span class="lbl">कहाँ हूँ</span></button>
+  </div>
+  <div class="pad-extra">
+    <button type="button" data-act="repeat" aria-label="Repeat the last announcement"><span class="glyph">↻</span><span class="lbl">दोहराओ · Repeat</span></button>
+    <button type="button" data-act="settings" aria-label="Settings: game voice on or off, speech speed, language"><span class="glyph">⚙</span><span class="lbl">सेटिंग्स · Settings</span></button>
+  </div>
 </nav>
 
 <div id="live" class="sr-only" aria-live="assertive" aria-atomic="true"></div>
@@ -1477,6 +1503,11 @@ button:focus-visible {
       where_health: 'जान {hp} प्रतिशत.',
       repeat_none: 'अभी कुछ नहीं कहा.',
       settings_open: 'सेटिंग्स.',
+      walk_on: 'आगे चल रहे हो.',
+      walk_back_on: 'पीछे हट रहे हो.',
+      walk_off: 'रुक गए.',
+      block_on: 'रोक लगी.',
+      block_off: 'रोक हटी.',
       dirs: ['उत्तर', 'उत्तर-पूर्व', 'पूर्व', 'दक्षिण-पूर्व', 'दक्षिण', 'दक्षिण-पश्चिम', 'पश्चिम', 'उत्तर-पश्चिम'],
       rel: ['सामने', 'सामने-दाएँ', 'दाएँ', 'पीछे-दाएँ', 'पीछे', 'पीछे-बाएँ', 'बाएँ', 'सामने-बाएँ'],
       names: { stream: 'झरना', fire: 'अलाव', tree: 'सूखा पेड़', rock: 'चट्टान', totem: 'पत्थर का टोटम' }
@@ -1495,6 +1526,11 @@ button:focus-visible {
       where_health: 'Health {hp} percent.',
       repeat_none: 'Nothing to repeat.',
       settings_open: 'Settings.',
+      walk_on: 'Walking forward.',
+      walk_back_on: 'Walking back.',
+      walk_off: 'Stopped.',
+      block_on: 'Blocking.',
+      block_off: 'Block down.',
       dirs: ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'],
       rel: ['front', 'front-right', 'right', 'back-right', 'behind', 'back-left', 'left', 'front-left'],
       names: { stream: 'stream', fire: 'campfire', tree: 'dead tree', rock: 'rock face', totem: 'stone totem' }
@@ -1733,6 +1769,12 @@ button:focus-visible {
     };
 
     var held = { forward: false, back: false, strafeL: false, strafeR: false };
+    var pointerHeld = { forward: false, back: false, block: false };
+    var padRoot = null;
+    var counts = {
+      turnLeft: 0, turnRight: 0, forwardOn: 0, forwardOff: 0, backOn: 0, backOff: 0,
+      attack: 0, dodge: 0, blockOn: 0, blockOff: 0, where: 0, repeat: 0, settings: 0, start: 0
+    };
 
     function action(name, arg) { onAction(name, arg); }
 
@@ -1740,6 +1782,7 @@ button:focus-visible {
       st.turnQueue += dir;
       st.gestureCount++;
       st.lastGesture = dir < 0 ? 'turn-left' : 'turn-right';
+      counts[dir < 0 ? 'turnLeft' : 'turnRight']++;
     }
 
     /* ---- keyboard ------------------------------------------------------- */
@@ -1749,6 +1792,13 @@ button:focus-visible {
       var key = e.key || '';
 
       if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) { return; }
+      // A focused button owns Enter and Space: the browser turns them into a
+      // click, and the pad's single action path handles it once. Without this,
+      // Space would both activate the button and swing the sword.
+      if (e.target && e.target.tagName === 'BUTTON' &&
+          (key === 'Enter' || key === ' ' || code === 'Space' || code === 'NumpadEnter')) {
+        return;
+      }
 
       if (has(KEYS.turnLeft, code, key)) { if (!e.repeat) { stepTurn(-1); st.heldTurn = -1; st.turnRepeat = 0.28; } e.preventDefault(); return; }
       if (has(KEYS.turnRight, code, key)) { if (!e.repeat) { stepTurn(1); st.heldTurn = 1; st.turnRepeat = 0.28; } e.preventDefault(); return; }
@@ -1784,8 +1834,10 @@ button:focus-visible {
 
     function onBlur() {
       held.forward = held.back = held.strafeL = held.strafeR = false;
+      pointerHeld.forward = pointerHeld.back = pointerHeld.block = false;
       st.block = false;
       st.heldTurn = 0;
+      updatePadAria();
     }
 
     window.addEventListener('keydown', onKeyDown, { passive: false });
@@ -1849,47 +1901,117 @@ button:focus-visible {
     surface.addEventListener('touchend', onTouchEnd, { passive: false });
     surface.addEventListener('touchcancel', onTouchEnd, { passive: false });
 
-    /* ---- accessible button pad ------------------------------------------ */
+    /* ---- accessible button pad -------------------------------------------
+       One action path for every way a button can be activated:
+
+         pointerdown / pointerup   hold actions (walk, block) run while held
+         click                     one action for a tap, a toggle for a hold.
+                                   This is what a screen reader, keyboard Enter
+                                   or Space, and element.click() all produce.
+
+       A pointer press also fires a click a moment later; a timestamp guard
+       stops that click from running the action a second time.
+    */
+    var TAP_ACTIONS = { 'turn-left': 1, 'turn-right': 1, attack: 1, dodge: 1, where: 1, repeat: 1, settings: 1, start: 1 };
+    var HOLD_ACTIONS = { forward: 1, back: 1, block: 1 };
+
+    function updatePadAria() {
+      if (!padRoot) { return; }
+      var f = padRoot.querySelector('[data-act="forward"]');
+      var b = padRoot.querySelector('[data-act="back"]');
+      var k = padRoot.querySelector('[data-act="block"]');
+      if (f) { f.setAttribute('aria-pressed', held.forward ? 'true' : 'false'); }
+      if (b) { b.setAttribute('aria-pressed', held.back ? 'true' : 'false'); }
+      if (k) { k.setAttribute('aria-pressed', st.block ? 'true' : 'false'); }
+    }
+
+    function holdState(act) {
+      if (act === 'forward') { return held.forward; }
+      if (act === 'back') { return held.back; }
+      return st.block;
+    }
+
+    function applyHold(act, on, announce) {
+      if (holdState(act) === on) { return; }
+      if (act === 'forward') { held.forward = on; counts[on ? 'forwardOn' : 'forwardOff']++; }
+      else if (act === 'back') { held.back = on; counts[on ? 'backOn' : 'backOff']++; }
+      else if (act === 'block') { st.block = on; counts[on ? 'blockOn' : 'blockOff']++; }
+      updatePadAria();
+      if (announce) { action('announce', { act: act, on: on }); }
+    }
+
+    function applyTap(act) {
+      if (act === 'turn-left') { stepTurn(-1); }
+      else if (act === 'turn-right') { stepTurn(1); }
+      else if (act === 'attack') { st.attack = true; st.gestureCount++; st.lastGesture = 'pad-attack'; counts.attack++; }
+      else if (act === 'dodge') { st.dodge = true; st.lastGesture = 'pad-dodge'; counts.dodge++; }
+      else if (act === 'where') { counts.where++; action('where'); }
+      else if (act === 'repeat') { counts.repeat++; action('repeat'); }
+      else if (act === 'settings') { counts.settings++; action('settings'); }
+      else if (act === 'start') { counts.start++; action('start'); }
+    }
+
     function bindPad(rootEl) {
       if (!rootEl) { return; }
+      padRoot = rootEl;
       var buttons = rootEl.querySelectorAll('[data-act]');
+
       Array.prototype.forEach.call(buttons, function (btn) {
         var act = btn.getAttribute('data-act');
-        var hold = btn.getAttribute('data-hold') === 'true';
+        var lastPointer = 0;
 
-        function down(ev) {
-          ev.preventDefault();
+        btn.addEventListener('pointerdown', function (ev) {
+          if (ev.button != null && ev.button > 0) { return; }
+          lastPointer = Date.now();
           btn.classList.add('is-down');
-          if (act === 'turn-left') { stepTurn(-1); }
-          else if (act === 'turn-right') { stepTurn(1); }
-          else if (act === 'forward') { held.forward = true; }
-          else if (act === 'back') { held.back = true; }
-          else if (act === 'attack') { st.attack = true; st.gestureCount++; st.lastGesture = 'btn-attack'; }
-          else if (act === 'block') { st.block = true; }
-          else if (act === 'dodge') { st.dodge = true; st.lastGesture = 'btn-dodge'; }
-          else if (act === 'where') { action('where'); }
-          else if (act === 'repeat') { action('repeat'); }
-          else if (act === 'settings') { action('settings'); }
-          else if (act === 'start') { action('start'); }
-        }
-        function up(ev) {
-          ev.preventDefault();
-          btn.classList.remove('is-down');
-          if (act === 'forward') { held.forward = false; }
-          if (act === 'back') { held.back = false; }
-          if (act === 'block') { st.block = false; }
-        }
-        btn.addEventListener('pointerdown', down);
-        btn.addEventListener('pointerup', up);
-        btn.addEventListener('pointercancel', up);
-        btn.addEventListener('pointerleave', function (ev) {
-          if (btn.classList.contains('is-down')) { up(ev); }
+          if (HOLD_ACTIONS[act]) {
+            pointerHeld[act] = true;
+            applyHold(act, true, false);
+          } else {
+            applyTap(act);
+          }
+          if (ev.preventDefault) { ev.preventDefault(); }
+          if (btn.setPointerCapture && ev.pointerId != null) {
+            try { btn.setPointerCapture(ev.pointerId); } catch (e) { /* older browsers */ }
+          }
         });
-        if (!hold) {
-          btn.addEventListener('click', function (ev) { ev.preventDefault(); });
+
+        function release() {
+          btn.classList.remove('is-down');
+          if (HOLD_ACTIONS[act] && pointerHeld[act]) {
+            pointerHeld[act] = false;
+            applyHold(act, false, false);
+          }
+        }
+        btn.addEventListener('pointerup', release);
+        btn.addEventListener('pointercancel', release);
+        btn.addEventListener('lostpointercapture', release);
+
+        btn.addEventListener('click', function (ev) {
+          // the click that follows a pointer press has already been handled
+          if (Date.now() - lastPointer < 600) { return; }
+          if (HOLD_ACTIONS[act]) {
+            applyHold(act, !holdState(act), true);
+          } else if (TAP_ACTIONS[act]) {
+            applyTap(act);
+          }
+        });
+      });
+
+      updatePadAria();
+    }
+
+    /* a pointer released anywhere must not leave you walking forever */
+    function releasePointerHolds() {
+      ['forward', 'back', 'block'].forEach(function (act) {
+        if (pointerHeld[act]) {
+          pointerHeld[act] = false;
+          applyHold(act, false, false);
         }
       });
     }
+    window.addEventListener('pointerup', releasePointerHolds);
+    window.addEventListener('pointercancel', releasePointerHolds);
 
     /* ---- per tick bookkeeping ------------------------------------------- */
     function tick(dt) {
@@ -1933,8 +2055,18 @@ button:focus-visible {
       else if (name === 'where') { action('where'); }
     }
 
+    function clearHolds() {
+      held.forward = held.back = false;
+      pointerHeld.forward = pointerHeld.back = pointerHeld.block = false;
+      st.block = false;
+      st.lunge = 0;
+      updatePadAria();
+    }
+
     return {
       trigger: trigger,
+      clearHolds: clearHolds,
+      counts: counts,
       intent: intent,
       tick: tick,
       bindPad: bindPad,
@@ -1944,7 +2076,8 @@ button:focus-visible {
       debug: function () {
         return {
           turnQueue: st.turnQueue, move: held.forward ? 1 : (held.back ? -1 : 0),
-          block: st.block, lastGesture: st.lastGesture, gestures: st.gestureCount
+          block: st.block, lastGesture: st.lastGesture, gestures: st.gestureCount,
+          counts: counts
         };
       }
     };
@@ -2271,6 +2404,13 @@ button:focus-visible {
     if (el.overlay) { el.overlay.hidden = true; }
   }
 
+  /* focus has to land somewhere usable: the overlay button disappears when the
+     round starts, and focus would otherwise be lost on a hidden element */
+  function focusStage() {
+    if (!el.stage) { return; }
+    try { el.stage.focus(); } catch (e) { /* ignore */ }
+  }
+
   function startGame() {
     ensureAudio();
     if (sim.state.phase === 'ready') {
@@ -2284,6 +2424,7 @@ button:focus-visible {
       }
       sim.begin();
       input.setEnabled(true);
+      focusStage();
     } else if (sim.state.phase === 'over') {
       restart();
     }
@@ -2294,10 +2435,12 @@ button:focus-visible {
     sim.reset(20261220 + Math.floor(Math.random() * 100000));
     app.saidHalf = false; app.saidLow = false;
     app.paused = false;
+    input.clearHolds();
     hideOverlay();
     app.running = true;
     app.last = performance.now();
     sim.begin();
+    focusStage();
     requestAnimationFrame(frame);
   }
 
@@ -2314,7 +2457,7 @@ button:focus-visible {
     el.settings.hidden = true;
     app.paused = false;
     app.last = performance.now();
-    try { el.overlayBtn.focus(); } catch (e) { /* ignore */ }
+    focusStage();
   }
 
   /* ---- where am I ------------------------------------------------------ */
@@ -2377,9 +2520,18 @@ button:focus-visible {
   }
 
   /* ---- actions --------------------------------------------------------- */
-  function onAction(name) {
+  function onAction(name, arg) {
     app.lastAction = name;
     app.lastActionAt = Date.now();
+    if (name === 'announce') {
+      // pad toggles are announced: a screen reader user has no other way to
+      // know whether walking or blocking is now on
+      var a = arg || {};
+      if (a.act === 'forward') { speech.say(a.on ? 'walk_on' : 'walk_off', null, 1); }
+      else if (a.act === 'back') { speech.say(a.on ? 'walk_back_on' : 'walk_off', null, 1); }
+      else if (a.act === 'block') { speech.say(a.on ? 'block_on' : 'block_off', null, 1); }
+      return;
+    }
     if (name === 'start') {
       if (!el.settings || el.settings.hidden) {
         if (sim.state.phase === 'ready' || sim.state.phase === 'over') { startGame(); }
